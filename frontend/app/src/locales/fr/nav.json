@@ -68,7 +68,8 @@
     "investorProfile": "Investor profile",
     "apiKeys": "Clés API",
     "admin": "Admin",
-    "defaultAccountName": "Compte"
+    "defaultAccountName": "Compte",
+    "settings": "Paramètres utilisateur"
   },
   "speedDial": {
     "label": "Quick actions",
@@ -102,5 +103,24 @@
       "hoursAgo": "{{count}}h ago",
       "daysAgo": "{{count}}d ago"
     }
+  },
+  "userSettings": {
+    "title": "Paramètres utilisateur",
+    "interface": "Interface",
+    "loadError": "Impossible de charger les préférences",
+    "balance": "Affichage du solde",
+    "converted": "Converti dans la devise de référence",
+    "separate": "Séparé par devise",
+    "both": "Total et détail",
+    "base": "Devise de référence",
+    "saveError": "Impossible d’enregistrer les préférences",
+    "saved": "Les préférences de devises sont enregistrées dans votre profil.",
+    "currencies": "Devises",
+    "provider": "Source des taux",
+    "cache": "Les taux sont vérifiés à la demande ; cache d’une heure.",
+    "refresh": "Actualiser les taux",
+    "rateError": "Impossible de récupérer les taux",
+    "updated": "Taux actualisés",
+    "currency": "Devise"
   }
 }
