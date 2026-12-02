@@ -121,6 +121,8 @@
     "refresh": "Kurse aktualisieren",
     "rateError": "Kurse konnten nicht geladen werden",
     "updated": "Kursstand",
-    "currency": "Währung"
+    "currency": "Währung",
+    "refreshInterval": "Aktualisierungsintervall",
+    "showRateDate": "Kursdatum im Dashboard anzeigen"
   }
 }
