@@ -17,6 +17,7 @@ class User(Base):
     full_name = Column(String(255))
     currency_display_mode = Column(String(12), nullable=False, default="both")
     currency_base = Column(String(3), nullable=False, default="EUR")
+    currency_rate_provider = Column(String(24), nullable=False, default="exchange-rate-api")
     currency_refresh_minutes = Column(Integer, nullable=False, default=60)
     currency_show_rate_date = Column(Boolean, nullable=False, default=True)
     interface_language = Column(String(2), nullable=True)
