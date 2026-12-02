@@ -121,6 +121,8 @@
     "refresh": "Refresh rates",
     "rateError": "Could not fetch rates",
     "updated": "Rates updated",
-    "currency": "Currency"
+    "currency": "Currency",
+    "refreshInterval": "Refresh interval",
+    "showRateDate": "Show rate date on Dashboard"
   }
 }
