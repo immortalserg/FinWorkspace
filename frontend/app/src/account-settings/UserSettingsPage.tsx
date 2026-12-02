@@ -14,7 +14,7 @@ export function UserSettingsPage() {
     onSuccess: value => client.setQueryData(['currency-preferences'], value),
   })
   const value = preferences.data
-  const rates = useQuery({ ...exchangeRateOptions(value?.base ?? 'EUR', value?.refresh_minutes), enabled: !!value })
+  const rates = useQuery({ ...exchangeRateOptions(value?.base ?? 'EUR', value?.refresh_minutes, value?.provider), enabled: !!value })
   return (
     <div className="mx-auto max-w-3xl space-y-6 p-4">
       <h1 className="text-xl font-semibold">{t('userSettings.title')}</h1>
@@ -44,7 +44,14 @@ export function UserSettingsPage() {
       </section>
       <section className="glass-panel space-y-3 rounded-xl border p-4">
         <h2 className="font-semibold">{t('userSettings.currencies')}</h2>
-        <p className="text-sm">{t('userSettings.provider')}: <a className="underline" href="https://www.exchangerate-api.com" target="_blank" rel="noreferrer">ExchangeRate-API</a></p>
+        {value && <>
+          <label className="block text-sm" htmlFor="rate-provider">{t('userSettings.provider')}</label>
+          <select id="rate-provider" className="w-full rounded-md border bg-background p-2" disabled={save.isPending} value={value.provider ?? 'exchange-rate-api'} onChange={e => save.mutate({ ...value, provider: e.target.value as CurrencyPreferences['provider'] })}>
+            <option value="exchange-rate-api">ExchangeRate-API</option>
+            <option value="frankfurter">Frankfurter (ECB)</option>
+          </select>
+          <a className="text-xs underline" href={value.provider === 'frankfurter' ? 'https://frankfurter.dev' : 'https://www.exchangerate-api.com'} target="_blank" rel="noreferrer">{value.provider === 'frankfurter' ? 'Frankfurter' : 'ExchangeRate-API'}</a>
+        </>}
         {value && <>
           <label className="block text-sm" htmlFor="rate-refresh">{t('userSettings.refreshInterval')}</label>
           <select id="rate-refresh" className="w-full rounded-md border bg-background p-2" disabled={save.isPending} value={value.refresh_minutes ?? 60} onChange={e => save.mutate({ ...value, refresh_minutes: Number(e.target.value) })}>
