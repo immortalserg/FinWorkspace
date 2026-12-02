@@ -131,7 +131,7 @@ export function DashboardPage() {
     refetchOnWindowFocus: true,
   })
   const { data: fxRates, isError: fxError } = useQuery({
-    ...exchangeRateOptions(currencySettings.base, currencySettings.refresh_minutes),
+    ...exchangeRateOptions(currencySettings.base, currencySettings.refresh_minutes, currencySettings.provider),
     enabled: currencySettings.mode !== 'separate',
   })
   const ru = i18n.resolvedLanguage === 'ru'
