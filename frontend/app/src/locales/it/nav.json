@@ -68,7 +68,8 @@
     "investorProfile": "Investor profile",
     "apiKeys": "Chiavi API",
     "admin": "Admin",
-    "defaultAccountName": "Conto"
+    "defaultAccountName": "Conto",
+    "settings": "Impostazioni utente"
   },
   "speedDial": {
     "label": "Quick actions",
@@ -102,5 +103,24 @@
       "hoursAgo": "{{count}}h ago",
       "daysAgo": "{{count}}d ago"
     }
+  },
+  "userSettings": {
+    "title": "Impostazioni utente",
+    "interface": "Interfaccia",
+    "loadError": "Impossibile caricare le preferenze",
+    "balance": "Visualizzazione del saldo",
+    "converted": "Convertito nella valuta base",
+    "separate": "Separato per valuta",
+    "both": "Totale e dettaglio",
+    "base": "Valuta base",
+    "saveError": "Impossibile salvare le preferenze",
+    "saved": "Le preferenze valutarie sono salvate nel profilo.",
+    "currencies": "Valute",
+    "provider": "Fonte dei tassi",
+    "cache": "Tassi verificati su richiesta; cache di un’ora.",
+    "refresh": "Aggiorna tassi",
+    "rateError": "Impossibile ottenere i tassi",
+    "updated": "Tassi aggiornati",
+    "currency": "Valuta"
   }
 }
