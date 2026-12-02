@@ -43,6 +43,7 @@ import {
   ItemTitle,
 } from '@/components/ui/item'
 import { getCashflowReport, getCashflowByCurrency, getSpendingReport, getSpendingByCurrency } from './reportsApi'
+import { exchangeRateOptions } from './exchangeRates'
 import { getCurrencyPreferences } from './currencyPreferencesApi'
 import { listUpcomingDebtPayments, type UpcomingDebtPayment } from '../debts/debtsApi'
 import {
@@ -130,17 +131,8 @@ export function DashboardPage() {
     refetchOnWindowFocus: true,
   })
   const { data: fxRates, isError: fxError } = useQuery({
-    queryKey: ['fx', 'open-er-api', currencySettings.base],
-    queryFn: async (): Promise<{ rates: Record<string, number>; time_last_update_utc: string }> => {
-      const response = await fetch(`https://open.er-api.com/v6/latest/${currencySettings.base}`)
-      if (!response.ok) throw new Error('Exchange rates unavailable')
-      const result = await response.json()
-      if (result.result !== 'success' || !result.rates) throw new Error('Invalid exchange rates')
-      return result
-    },
+    ...exchangeRateOptions(currencySettings.base),
     enabled: currencySettings.mode !== 'separate',
-    staleTime: 60 * 60 * 1000,
-    retry: 1,
   })
   const ru = i18n.resolvedLanguage === 'ru'
   const isConverted = currencySettings.mode !== 'separate'
