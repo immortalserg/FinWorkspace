@@ -84,6 +84,30 @@ def update_currency_preferences(
     return preferences
 
 
+class InterfacePreferences(BaseModel):
+    language: str | None = Field(default=None, pattern="^(en|el|ru|fr|de|it|lu)$")
+    theme: str | None = Field(default=None, pattern="^(light|dark|system)$")
+
+
+@router.get("/me/interface-preferences", response_model=InterfacePreferences)
+def get_interface_preferences(current_user: User = Depends(get_current_user_authenticated)):
+    return {"language": current_user.interface_language, "theme": current_user.interface_theme}
+
+
+@router.put("/me/interface-preferences", response_model=InterfacePreferences)
+def update_interface_preferences(
+    preferences: InterfacePreferences,
+    current_user: User = Depends(get_current_user_authenticated),
+    db: Session = Depends(get_db),
+):
+    if preferences.language is not None:
+        current_user.interface_language = preferences.language
+    if preferences.theme is not None:
+        current_user.interface_theme = preferences.theme
+    db.commit()
+    return {"language": current_user.interface_language, "theme": current_user.interface_theme}
+
+
 class InitialAdminInput(BaseModel):
     email: EmailStr
     full_name: str = Field(min_length=1)
