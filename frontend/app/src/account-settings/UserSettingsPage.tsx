@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { getCurrencyPreferences, updateCurrencyPreferences, type CurrencyPreferences } from '../dashboard/currencyPreferencesApi'
+import { exchangeRateOptions } from '../dashboard/exchangeRates'
 import { LanguageToggle } from '../components/LanguageToggle'
 import { ThemeToggle } from '../components/ThemeToggle'
 
@@ -14,6 +15,7 @@ export function UserSettingsPage() {
     onSuccess: value => client.setQueryData(['currency-preferences'], value),
   })
   const value = preferences.data
+  const rates = useQuery({ ...exchangeRateOptions(value?.base ?? 'EUR'), enabled: !!value })
   return (
     <div className="mx-auto max-w-3xl space-y-6 p-4">
       <h1 className="text-xl font-semibold">{ru ? 'Настройки пользователя' : 'User settings'}</h1>
@@ -39,6 +41,17 @@ export function UserSettingsPage() {
           </select>
           {save.isError && <p role="alert" className="text-destructive">{ru ? 'Не удалось сохранить настройки' : 'Could not save preferences'}</p>}
           <p className="text-xs text-muted-foreground">{ru ? 'Настройки валют сохраняются в профиле.' : 'Currency preferences are saved to your profile.'}</p>
+        </>}
+      </section>
+      <section className="glass-panel space-y-3 rounded-xl border p-4">
+        <h2 className="font-semibold">{ru ? 'Валюты' : 'Currencies'}</h2>
+        <p className="text-sm">{ru ? 'Источник курсов' : 'Rate provider'}: <a className="underline" href="https://www.exchangerate-api.com" target="_blank" rel="noreferrer">ExchangeRate-API</a></p>
+        <p className="text-sm">{ru ? 'Курсы проверяются при обращении; кэш — 1 час.' : 'Rates are checked on demand; cache lifetime is one hour.'}</p>
+        <button type="button" className="rounded-md border px-3 py-2 text-sm" disabled={!value || rates.isFetching} onClick={() => void rates.refetch()}>{ru ? 'Обновить курсы' : 'Refresh rates'}</button>
+        {rates.isError && <p role="alert">{ru ? 'Не удалось получить курсы' : 'Could not fetch rates'}</p>}
+        {rates.data && value && <>
+          <p className="text-xs text-muted-foreground">{ru ? 'Курс на' : 'Rates updated'}: {rates.data.time_last_update_utc}</p>
+          <div className="max-h-72 overflow-auto"><table className="w-full text-sm"><thead><tr><th className="text-left">{ru ? 'Валюта' : 'Currency'}</th><th className="text-right">1 {value.base}</th></tr></thead><tbody>{Object.entries(rates.data.rates).sort(([a], [b]) => a.localeCompare(b)).map(([code, rate]) => <tr key={code}><td className="py-1">{code}</td><td className="text-right tabular-nums">{rate}</td></tr>)}</tbody></table></div>
         </>}
       </section>
     </div>
