@@ -121,6 +121,8 @@
     "refresh": "Обновить курсы",
     "rateError": "Не удалось получить курсы",
     "updated": "Курс на",
-    "currency": "Валюта"
+    "currency": "Валюта",
+    "refreshInterval": "Интервал обновления",
+    "showRateDate": "Показывать дату курса на Dashboard"
   }
 }
