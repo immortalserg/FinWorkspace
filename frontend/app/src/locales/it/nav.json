@@ -121,6 +121,8 @@
     "refresh": "Aggiorna tassi",
     "rateError": "Impossibile ottenere i tassi",
     "updated": "Tassi aggiornati",
-    "currency": "Valuta"
+    "currency": "Valuta",
+    "refreshInterval": "Intervallo di aggiornamento",
+    "showRateDate": "Mostra la data del tasso nella dashboard"
   }
 }
