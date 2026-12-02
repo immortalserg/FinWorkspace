@@ -451,6 +451,9 @@ function UserMenu({
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuItem asChild>
+            <NavLink to="/user-settings">{t('userMenu.settings', { defaultValue: 'User settings' })}</NavLink>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
             <NavLink to="/notifications">{t('items.notifications')}</NavLink>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
