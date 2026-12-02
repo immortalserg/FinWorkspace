@@ -121,6 +121,8 @@
     "refresh": "Actualiser les taux",
     "rateError": "Impossible de récupérer les taux",
     "updated": "Taux actualisés",
-    "currency": "Devise"
+    "currency": "Devise",
+    "refreshInterval": "Intervalle d’actualisation",
+    "showRateDate": "Afficher la date du taux sur le tableau de bord"
   }
 }
