@@ -1,3 +1,7 @@
+import { useEffect } from 'react'
+import { useTheme } from 'next-themes'
+import i18n from '../i18n/config'
+import { getInterfacePreferences } from '../account-settings/interfacePreferences'
 import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -450,6 +454,9 @@ function UserMenu({
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
+          <DropdownMenuItem asChild>
+            <NavLink to="/user-settings">{t('userMenu.settings', { defaultValue: 'User settings' })}</NavLink>
+          </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <NavLink to="/notifications">{t('items.notifications')}</NavLink>
           </DropdownMenuItem>
@@ -1042,6 +1049,19 @@ function DesktopFooter() {
  * and the theming change.
  */
 export function AppShell() {
+  const { user } = useAuth()
+  const { setTheme } = useTheme()
+  const userId = user?.id
+  useEffect(() => {
+    if (userId == null) return
+    let cancelled = false
+    void getInterfacePreferences().then(value => {
+      if (cancelled) return
+      if (value.language) void i18n.changeLanguage(value.language)
+      if (value.theme) setTheme(value.theme)
+    }).catch(() => { /* Keep local preferences when the server is unavailable. */ })
+    return () => { cancelled = true }
+  }, [userId, setTheme])
   const [collapsed, setCollapsed] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
   const location = useLocation()

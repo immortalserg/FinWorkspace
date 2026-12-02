@@ -1,3 +1,6 @@
+import { useAuth } from '../auth/AuthContext'
+import { updateInterfacePreferences } from '../account-settings/interfacePreferences'
+import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { AlphabetGreekIcon } from '@hugeicons/core-free-icons'
@@ -23,6 +26,7 @@ const LANGUAGES = [
 ] as const
 
 export function LanguageToggle() {
+  const { user } = useAuth()
   const { t, i18n } = useTranslation('nav')
   const current = (i18n.resolvedLanguage ?? i18n.language ?? 'en').slice(0, 2)
 
@@ -43,7 +47,10 @@ export function LanguageToggle() {
           <DropdownMenuLabel>{t('languageToggle.changeLanguage')}</DropdownMenuLabel>
           <DropdownMenuRadioGroup
             value={current}
-            onValueChange={(lng) => void i18n.changeLanguage(lng)}
+            onValueChange={(lng) => {
+              void i18n.changeLanguage(lng)
+              if (user) void updateInterfacePreferences({ language: lng }).catch(() => toast.error(t('userSettings.saveError')))
+            }}
           >
             {LANGUAGES.map(({ code, name }) => (
               <DropdownMenuRadioItem key={code} value={code}>

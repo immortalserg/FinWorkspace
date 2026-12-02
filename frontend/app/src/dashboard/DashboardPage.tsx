@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMemo, useState, type ReactNode } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { HugeiconsIcon } from '@hugeicons/react'
@@ -12,7 +12,6 @@ import {
   TagIcon,
   TargetIcon,
   WalletIcon,
-  Settings02Icon,
 } from '@hugeicons/core-free-icons'
 import { useActiveAccounts } from '../accounts/useAccounts'
 import { useBankConnections } from '../bank-sync/useBankSync'
@@ -32,7 +31,6 @@ import { useMediaQuery } from '../ui/useMediaQuery'
 import { useBalanceVisibility } from '../ui/BalanceVisibilityContext'
 import { Amount, CategoryChip, flowOfType, flowRail } from '../ui/money'
 import { Button } from '@/components/ui/button'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Separator } from '@/components/ui/separator'
@@ -45,7 +43,8 @@ import {
   ItemTitle,
 } from '@/components/ui/item'
 import { getCashflowReport, getCashflowByCurrency, getSpendingReport, getSpendingByCurrency } from './reportsApi'
-import { getCurrencyPreferences, updateCurrencyPreferences } from './currencyPreferencesApi'
+import { exchangeRateOptions } from './exchangeRates'
+import { getCurrencyPreferences } from './currencyPreferencesApi'
 import { listUpcomingDebtPayments, type UpcomingDebtPayment } from '../debts/debtsApi'
 import {
   listUpcomingRecurringPayments,
@@ -124,46 +123,16 @@ function itemKey(item: DashboardAccountItem): string {
 
 export function DashboardPage() {
   const { t, i18n } = useTranslation('dashboard')
-  const [currencySettings, setCurrencySettings] = useState<{ mode: 'converted' | 'separate' | 'both'; base: string }>({ mode: 'both', base: 'EUR' })
   const [spendingCurrency, setSpendingCurrency] = useState<string>('')
-  const queryClient = useQueryClient()
-  const { data: serverCurrencySettings, isLoading: preferencesLoading } = useQuery({
+  const { data: currencySettings = { mode: 'both', base: 'EUR' } } = useQuery({
     queryKey: ['currency-preferences'],
     queryFn: getCurrencyPreferences,
     retry: false,
     refetchOnWindowFocus: true,
   })
-  const savePreferences = useMutation({
-    mutationFn: updateCurrencyPreferences,
-    onSuccess: saved => {
-      queryClient.setQueryData(['currency-preferences'], saved)
-      setCurrencySettings(saved)
-    },
-    onError: () => {
-      setCurrencySettings(queryClient.getQueryData<typeof currencySettings>(['currency-preferences']) ?? { mode: 'both', base: 'EUR' })
-    },
-  })
-  useEffect(() => {
-    if (serverCurrencySettings && !savePreferences.isPending) setCurrencySettings(serverCurrencySettings)
-  }, [serverCurrencySettings, savePreferences.isPending])
-  const saveCurrencySettings = (next: typeof currencySettings) => {
-    setCurrencySettings(next)
-    // Ignore rapid repeated changes while the previous save is still in flight.
-    if (savePreferences.isPending) return
-    savePreferences.mutate(next)
-  }
   const { data: fxRates, isError: fxError } = useQuery({
-    queryKey: ['fx', 'open-er-api', currencySettings.base],
-    queryFn: async (): Promise<{ rates: Record<string, number>; time_last_update_utc: string }> => {
-      const response = await fetch(`https://open.er-api.com/v6/latest/${currencySettings.base}`)
-      if (!response.ok) throw new Error('Exchange rates unavailable')
-      const result = await response.json()
-      if (result.result !== 'success' || !result.rates) throw new Error('Invalid exchange rates')
-      return result
-    },
+    ...exchangeRateOptions(currencySettings.base, currencySettings.refresh_minutes, currencySettings.provider),
     enabled: currencySettings.mode !== 'separate',
-    staleTime: 60 * 60 * 1000,
-    retry: 1,
   })
   const ru = i18n.resolvedLanguage === 'ru'
   const isConverted = currencySettings.mode !== 'separate'
@@ -754,38 +723,9 @@ export function DashboardPage() {
             {isConverted && (fxError || hasMissingRate) && (
               <p className="mt-1 text-xs text-warning">{ru ? 'Нет доступного курса для всех валют. Общий баланс не рассчитан.' : 'Exchange rates unavailable for all currencies. Total not calculated.'}</p>
             )}
-            {isConverted && fxRates?.time_last_update_utc && (
+            {isConverted && currencySettings.show_rate_date !== false && fxRates?.time_last_update_utc && (
               <p className="mt-1 text-[10px] text-muted-foreground">{ru ? 'Курс на' : 'Rates updated'}: {fxRates.time_last_update_utc}</p>
             )}
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button variant="outline" size="sm" className="mt-2 gap-1.5">
-                  <HugeiconsIcon icon={Settings02Icon} className="size-4" />
-                  {ru ? 'Настройки валют' : 'Currency settings'}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent align="start" className="w-[min(90vw,330px)] space-y-3">
-                <label className="block text-sm font-medium" htmlFor="currency-display-mode">{ru ? 'Отображение баланса' : 'Balance display'}</label>
-                <select id="currency-display-mode" className="w-full rounded-md border bg-background p-2 text-sm"
-                  disabled={preferencesLoading || savePreferences.isPending} value={currencySettings.mode} onChange={e => saveCurrencySettings({ ...currencySettings, mode: e.target.value as typeof currencySettings.mode })}>
-                  <option value="converted">{ru ? 'В основной валюте' : 'Converted to base currency'}</option>
-                  <option value="separate">{ru ? 'Отдельно по валютам' : 'Separate by currency'}</option>
-                  <option value="both">{ru ? 'Общий баланс и разбивка' : 'Total and breakdown'}</option>
-                </select>
-                <label className="block text-sm font-medium" htmlFor="currency-display-base">{ru ? 'Основная валюта' : 'Base currency'}</label>
-                <select id="currency-display-base" className="w-full rounded-md border bg-background p-2 text-sm"
-                  disabled={preferencesLoading || savePreferences.isPending} value={currencySettings.base} onChange={e => saveCurrencySettings({ ...currencySettings, base: e.target.value })}>
-                  {Array.from(new Set([...Intl.supportedValuesOf('currency'), currencySettings.base])).sort().map(currency =>
-                    <option key={currency} value={currency}>{currency}</option>)}
-                </select>
-                {savePreferences.isError && (
-                  <p role="alert" className="text-xs text-destructive">
-                    {ru ? 'Не удалось сохранить настройки. Изменения отменены. Попробуйте ещё раз.' : 'Could not save settings. Changes were reverted. Please try again.'}
-                  </p>
-                )}
-                <p className="text-xs text-muted-foreground">{ru ? 'Настройки сохраняются в вашем профиле и доступны на других устройствах.' : 'Settings are saved to your profile and shared across devices.'}</p>
-              </PopoverContent>
-            </Popover>
           </div>
           {/* A 3-column grid on a phone instead of `flex-wrap`: three roughly
               equal figures wrapping freely could split 2-then-1 or crowd

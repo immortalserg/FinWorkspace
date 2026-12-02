@@ -68,7 +68,8 @@
     "investorProfile": "Investor profile",
     "apiKeys": "API Keys",
     "admin": "Admin",
-    "defaultAccountName": "Account"
+    "defaultAccountName": "Account",
+    "settings": "User settings"
   },
   "speedDial": {
     "label": "Quick actions",
@@ -102,5 +103,26 @@
       "hoursAgo": "{{count}}h ago",
       "daysAgo": "{{count}}d ago"
     }
+  },
+  "userSettings": {
+    "title": "User settings",
+    "interface": "Interface",
+    "loadError": "Could not load preferences",
+    "balance": "Balance display",
+    "converted": "Converted to base currency",
+    "separate": "Separate by currency",
+    "both": "Total and breakdown",
+    "base": "Base currency",
+    "saveError": "Could not save preferences",
+    "saved": "Currency preferences are saved to your profile.",
+    "currencies": "Currencies",
+    "provider": "Rate provider",
+    "cache": "Rates are checked on demand; cache lifetime is one hour.",
+    "refresh": "Refresh rates",
+    "rateError": "Could not fetch rates",
+    "updated": "Rates updated",
+    "currency": "Currency",
+    "refreshInterval": "Refresh interval",
+    "showRateDate": "Show rate date on Dashboard"
   }
 }

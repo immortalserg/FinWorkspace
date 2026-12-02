@@ -1,3 +1,6 @@
+import { useAuth } from '../auth/AuthContext'
+import { updateInterfacePreferences } from '../account-settings/interfacePreferences'
+import { toast } from 'sonner'
 import { useTheme } from 'next-themes'
 import { useTranslation } from 'react-i18next'
 import { HugeiconsIcon } from '@hugeicons/react'
@@ -14,6 +17,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 
 export function ThemeToggle() {
+  const { user } = useAuth()
   const { t } = useTranslation('nav')
   const { setTheme, theme, resolvedTheme } = useTheme()
   const isDark = (resolvedTheme ?? theme) === 'dark'
@@ -28,7 +32,10 @@ export function ThemeToggle() {
       <DropdownMenuContent align="end" className="min-w-36">
         <DropdownMenuGroup>
           <DropdownMenuLabel>{t('themeToggle.changeTheme')}</DropdownMenuLabel>
-          <DropdownMenuRadioGroup value={theme ?? 'system'} onValueChange={setTheme}>
+          <DropdownMenuRadioGroup value={theme ?? 'system'} onValueChange={value => {
+            setTheme(value)
+            if (user) void updateInterfacePreferences({ theme: value }).catch(() => toast.error(t('userSettings.saveError')))
+          }}>
             <DropdownMenuRadioItem value="light">
               <HugeiconsIcon icon={Sun03Icon} strokeWidth={2} />
               {t('common:theme.light')}

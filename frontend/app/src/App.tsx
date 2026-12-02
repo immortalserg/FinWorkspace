@@ -31,6 +31,7 @@ const ScenarioDetailPage = lazy(() => import('./investments/ScenarioDetailPage')
 const HoldingHistoryPage = lazy(() => import('./investments/HoldingHistoryPage').then((module) => ({ default: module.HoldingHistoryPage })))
 const AdvisorPage = lazy(() => import('./advisor/AdvisorPage').then((module) => ({ default: module.AdvisorPage })))
 const NotificationsPage = lazy(() => import('./notifications/NotificationsPage').then((module) => ({ default: module.NotificationsPage })))
+const UserSettingsPage = lazy(() => import('./account-settings/UserSettingsPage').then(module => ({ default: module.UserSettingsPage })))
 const ApiKeysPage = lazy(() => import('./account-settings/ApiKeysPage').then((module) => ({ default: module.ApiKeysPage })))
 const InvestorProfilePage = lazy(() => import('./account-settings/InvestorProfilePage').then((module) => ({ default: module.InvestorProfilePage })))
 const BankSyncPage = lazy(() => import('./bank-sync/BankSyncPage').then((module) => ({ default: module.BankSyncPage })))
@@ -105,6 +106,7 @@ function App() {
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/connections" element={<BankSyncPage />} />
           <Route path="/rules" element={<RulesPage />} />
+          <Route path="/user-settings" element={<UserSettingsPage />} />
           <Route path="/api-keys" element={<ApiKeysPage />} />
           <Route path="/investor-profile" element={<InvestorProfilePage />} />
           <Route path="/admin" element={<AdminPage />} />
