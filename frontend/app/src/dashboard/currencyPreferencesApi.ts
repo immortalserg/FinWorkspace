@@ -3,6 +3,7 @@ import { apiFetch } from '../lib/apiClient'
 export interface CurrencyPreferences {
   mode: 'converted' | 'separate' | 'both'
   base: string
+  provider?: 'exchange-rate-api' | 'frankfurter'
   refresh_minutes?: number
   show_rate_date?: boolean
 }
