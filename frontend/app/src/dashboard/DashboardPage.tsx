@@ -131,7 +131,7 @@ export function DashboardPage() {
     refetchOnWindowFocus: true,
   })
   const { data: fxRates, isError: fxError } = useQuery({
-    ...exchangeRateOptions(currencySettings.base),
+    ...exchangeRateOptions(currencySettings.base, currencySettings.refresh_minutes),
     enabled: currencySettings.mode !== 'separate',
   })
   const ru = i18n.resolvedLanguage === 'ru'
@@ -723,7 +723,7 @@ export function DashboardPage() {
             {isConverted && (fxError || hasMissingRate) && (
               <p className="mt-1 text-xs text-warning">{ru ? 'Нет доступного курса для всех валют. Общий баланс не рассчитан.' : 'Exchange rates unavailable for all currencies. Total not calculated.'}</p>
             )}
-            {isConverted && fxRates?.time_last_update_utc && (
+            {isConverted && currencySettings.show_rate_date !== false && fxRates?.time_last_update_utc && (
               <p className="mt-1 text-[10px] text-muted-foreground">{ru ? 'Курс на' : 'Rates updated'}: {fxRates.time_last_update_utc}</p>
             )}
           </div>
