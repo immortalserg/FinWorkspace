@@ -14,7 +14,7 @@ export function UserSettingsPage() {
     onSuccess: value => client.setQueryData(['currency-preferences'], value),
   })
   const value = preferences.data
-  const rates = useQuery({ ...exchangeRateOptions(value?.base ?? 'EUR'), enabled: !!value })
+  const rates = useQuery({ ...exchangeRateOptions(value?.base ?? 'EUR', value?.refresh_minutes), enabled: !!value })
   return (
     <div className="mx-auto max-w-3xl space-y-6 p-4">
       <h1 className="text-xl font-semibold">{t('userSettings.title')}</h1>
@@ -45,7 +45,14 @@ export function UserSettingsPage() {
       <section className="glass-panel space-y-3 rounded-xl border p-4">
         <h2 className="font-semibold">{t('userSettings.currencies')}</h2>
         <p className="text-sm">{t('userSettings.provider')}: <a className="underline" href="https://www.exchangerate-api.com" target="_blank" rel="noreferrer">ExchangeRate-API</a></p>
-        <p className="text-sm">{t('userSettings.cache')}</p>
+        {value && <>
+          <label className="block text-sm" htmlFor="rate-refresh">{t('userSettings.refreshInterval')}</label>
+          <select id="rate-refresh" className="w-full rounded-md border bg-background p-2" disabled={save.isPending} value={value.refresh_minutes ?? 60} onChange={e => save.mutate({ ...value, refresh_minutes: Number(e.target.value) })}>
+            {Array.from(new Set([15, 30, 60, 360, 720, 1440, value.refresh_minutes ?? 60])).sort((a,b) => a-b).map(minutes => <option key={minutes} value={minutes}>{minutes} min</option>)}
+          </select>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={value.show_rate_date ?? true} disabled={save.isPending} onChange={e => save.mutate({ ...value, show_rate_date: e.target.checked })} />{t('userSettings.showRateDate')}</label>
+          {save.isError && <p role="alert">{t('userSettings.saveError')}</p>}
+        </>}
         <button type="button" className="rounded-md border px-3 py-2 text-sm" disabled={!value || rates.isFetching} onClick={() => void rates.refetch()}>{t('userSettings.refresh')}</button>
         {rates.isError && <p role="alert">{t('userSettings.rateError')}</p>}
         {rates.data && value && <>
