@@ -65,11 +65,13 @@ def _send_verification_email(db: Session, user: User, request: Request) -> None:
 class CurrencyPreferences(BaseModel):
     mode: str = Field(pattern="^(converted|separate|both)$")
     base: str = Field(pattern="^[A-Z]{3}$")
+    refresh_minutes: int | None = Field(default=None, ge=15, le=1440)
+    show_rate_date: bool | None = None
 
 
 @router.get("/me/currency-preferences", response_model=CurrencyPreferences)
 def get_currency_preferences(current_user: User = Depends(get_current_user_authenticated)):
-    return {"mode": current_user.currency_display_mode, "base": current_user.currency_base}
+    return {"mode": current_user.currency_display_mode, "base": current_user.currency_base, "refresh_minutes": current_user.currency_refresh_minutes, "show_rate_date": current_user.currency_show_rate_date}
 
 
 @router.put("/me/currency-preferences", response_model=CurrencyPreferences)
@@ -80,8 +82,12 @@ def update_currency_preferences(
 ):
     current_user.currency_display_mode = preferences.mode
     current_user.currency_base = preferences.base
+    if preferences.refresh_minutes is not None:
+        current_user.currency_refresh_minutes = preferences.refresh_minutes
+    if preferences.show_rate_date is not None:
+        current_user.currency_show_rate_date = preferences.show_rate_date
     db.commit()
-    return preferences
+    return get_currency_preferences(current_user)
 
 
 class InterfacePreferences(BaseModel):
