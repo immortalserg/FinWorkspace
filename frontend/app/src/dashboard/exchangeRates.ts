@@ -1,4 +1,4 @@
-export function exchangeRateOptions(base: string) {
+export function exchangeRateOptions(base: string, refreshMinutes = 60) {
   return {
     queryKey: ['fx', 'open-er-api', base],
     queryFn: async (): Promise<{ rates: Record<string, number>; time_last_update_utc: string }> => {
@@ -8,7 +8,8 @@ export function exchangeRateOptions(base: string) {
       if (result.result !== 'success' || !result.rates) throw new Error('Invalid exchange rates')
       return result
     },
-    staleTime: 60 * 60 * 1000,
+    staleTime: refreshMinutes * 60 * 1000,
+    refetchInterval: refreshMinutes * 60 * 1000,
     retry: 1,
   }
 }
