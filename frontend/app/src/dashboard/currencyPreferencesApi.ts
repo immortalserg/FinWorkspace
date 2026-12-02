@@ -3,6 +3,8 @@ import { apiFetch } from '../lib/apiClient'
 export interface CurrencyPreferences {
   mode: 'converted' | 'separate' | 'both'
   base: string
+  refresh_minutes?: number
+  show_rate_date?: boolean
 }
 
 export function getCurrencyPreferences(): Promise<CurrencyPreferences> {
