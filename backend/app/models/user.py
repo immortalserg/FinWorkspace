@@ -17,6 +17,8 @@ class User(Base):
     full_name = Column(String(255))
     currency_display_mode = Column(String(12), nullable=False, default="both")
     currency_base = Column(String(3), nullable=False, default="EUR")
+    interface_language = Column(String(2), nullable=True)
+    interface_theme = Column(String(6), nullable=True)
     is_active = Column(Boolean, default=True)
     is_admin = Column(Boolean, default=False, nullable=False)
     email_verified = Column(Boolean, default=False, nullable=False)
