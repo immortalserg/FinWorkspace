@@ -64,7 +64,8 @@
     "investorProfile": "Investisseursprofil",
     "apiKeys": "API-Schlësselen",
     "admin": "Administratioun",
-    "defaultAccountName": "Kont"
+    "defaultAccountName": "Kont",
+    "settings": "Benotzerastellungen"
   },
   "speedDial": {
     "label": "Schnellaktiounen",
@@ -94,5 +95,24 @@
       "hoursAgo": "Virun {{count}} St.",
       "daysAgo": "Virun {{count}} Deeg"
     }
+  },
+  "userSettings": {
+    "title": "Benotzerastellungen",
+    "interface": "Interface",
+    "loadError": "Astellunge konnten net geluede ginn",
+    "balance": "Saldo affichéieren",
+    "converted": "An d’Basiswährung ëmgewandelt",
+    "separate": "Separat no Währung",
+    "both": "Total an Opdeelung",
+    "base": "Basiswährung",
+    "saveError": "Astellunge konnten net gespäichert ginn",
+    "saved": "D’Währungsastellunge ginn am Profil gespäichert.",
+    "currencies": "Währungen",
+    "provider": "Quell vun de Wiesselcoursen",
+    "cache": "D’Course ginn op Ufro iwwerpréift; Cache: eng Stonn.",
+    "refresh": "Wiesselcoursen aktualiséieren",
+    "rateError": "Course konnten net geluede ginn",
+    "updated": "Stand vun de Coursen",
+    "currency": "Währung"
   }
 }
