@@ -113,6 +113,8 @@
     "refresh": "Wiesselcoursen aktualiséieren",
     "rateError": "Course konnten net geluede ginn",
     "updated": "Stand vun de Coursen",
-    "currency": "Währung"
+    "currency": "Währung",
+    "refreshInterval": "Aktualiséierungsintervall",
+    "showRateDate": "Coursdatum um Dashboard weisen"
   }
 }
