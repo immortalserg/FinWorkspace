@@ -6,6 +6,17 @@ Releases that add database migrations or new `.env` settings say so, so you know
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-03
+
+### Added
+- User settings page with persistent language and theme preferences.
+- Dashboard balance display mode and base currency settings.
+- Exchange rate provider selection, refresh interval, manual refresh and rate date visibility.
+- Localized settings in seven languages.
+
+### Notes
+- Database migrations 031–033. Back up the database before upgrading.
+
 ## [1.6.3] - 2026-11-07
 
 ### Added
