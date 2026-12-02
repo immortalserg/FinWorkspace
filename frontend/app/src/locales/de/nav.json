@@ -68,7 +68,8 @@
     "investorProfile": "Investor profile",
     "apiKeys": "API-Schlüssel",
     "admin": "Admin",
-    "defaultAccountName": "Konto"
+    "defaultAccountName": "Konto",
+    "settings": "Benutzereinstellungen"
   },
   "speedDial": {
     "label": "Quick actions",
@@ -102,5 +103,24 @@
       "hoursAgo": "{{count}}h ago",
       "daysAgo": "{{count}}d ago"
     }
+  },
+  "userSettings": {
+    "title": "Benutzereinstellungen",
+    "interface": "Oberfläche",
+    "loadError": "Einstellungen konnten nicht geladen werden",
+    "balance": "Saldoanzeige",
+    "converted": "In Basiswährung umgerechnet",
+    "separate": "Nach Währung getrennt",
+    "both": "Gesamtbetrag und Aufschlüsselung",
+    "base": "Basiswährung",
+    "saveError": "Einstellungen konnten nicht gespeichert werden",
+    "saved": "Währungseinstellungen werden im Profil gespeichert.",
+    "currencies": "Währungen",
+    "provider": "Kursanbieter",
+    "cache": "Kurse werden bei Bedarf geprüft; Cache: eine Stunde.",
+    "refresh": "Kurse aktualisieren",
+    "rateError": "Kurse konnten nicht geladen werden",
+    "updated": "Kursstand",
+    "currency": "Währung"
   }
 }
