@@ -103,6 +103,43 @@ describe('TransactionsPage', () => {
     expect(table.getByText(`−${formatCurrency(42.5)}`)).toBeInTheDocument()
   })
 
+  it('uses a compact category header on mobile without losing its label or sorting', async () => {
+    vi.spyOn(accountsApi, 'listAccounts').mockResolvedValue([])
+    vi.spyOn(categoriesApi, 'listCategories').mockResolvedValue([])
+    vi.spyOn(transactionsApi, 'listTransactions').mockResolvedValue({
+      items: [
+        sampleTransaction,
+        { ...sampleTransaction, id: 2, description: 'Bus ride', category_name: 'Transport' },
+        { ...sampleTransaction, id: 3, description: 'Transfer', type: 'transfer', category_name: null },
+      ],
+      total: 3,
+      page: 1,
+      per_page: 20,
+    })
+    renderPage()
+
+    await screen.findByText('Groceries run')
+    const table = within(screen.getByRole('table'))
+    const header = table.getByRole('columnheader', { name: 'Category' })
+    const button = within(header).getByRole('button', { name: 'Category' })
+    expect(header).toHaveClass('max-sm:w-10')
+    expect(button).toHaveClass('max-sm:w-8')
+    expect(within(button).getByText('Category')).toHaveClass('sr-only', 'sm:not-sr-only')
+    expect(Array.from(button.querySelectorAll('svg')).some(icon => icon.classList.contains('sm:hidden'))).toBe(true)
+    expect(button).toHaveAttribute('title', 'Category')
+    const transfer = table.getByTitle('Between accounts')
+    expect(within(transfer).getByText('Between accounts')).toHaveClass('sr-only', 'sm:not-sr-only')
+
+    fireEvent.click(button)
+    const descriptions = table.getAllByRole('row').map(row => row.textContent ?? '')
+    expect(descriptions.findIndex(row => row.includes('Groceries run')))
+      .toBeLessThan(descriptions.findIndex(row => row.includes('Bus ride')))
+    fireEvent.click(button)
+    const reversed = table.getAllByRole('row').map(row => row.textContent ?? '')
+    expect(reversed.findIndex(row => row.includes('Bus ride')))
+      .toBeLessThan(reversed.findIndex(row => row.includes('Groceries run')))
+  })
+
   it('summarises what is on the current page', async () => {
     vi.spyOn(accountsApi, 'listAccounts').mockResolvedValue([])
     vi.spyOn(categoriesApi, 'listCategories').mockResolvedValue([])

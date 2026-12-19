@@ -10,6 +10,7 @@ Releases that add database migrations or new `.env` settings say so, so you know
 - Search reimbursement candidates by their original transaction amount, description or category (including split allocations).
 - Dashboard income-by-category chart and per-user visibility switches for accounts, category charts and recent activity.
 - User-defined default transaction page size, including a 100-row option.
+- Compact icon-only category column header on mobile, preserving desktop labels and sorting.
 
 ### Notes
 - Includes database migrations 034 and 035 for dashboard and transaction preferences. Back up the database before upgrading.
