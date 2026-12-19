@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter } from 'react-router-dom'
 import { formatCurrency } from '../lib/format'
@@ -12,14 +13,26 @@ import * as recurringApi from '../recurring/recurringApi'
 import * as reportsApi from './reportsApi'
 import { BalanceVisibilityProvider } from '../ui/BalanceVisibilityContext'
 import { DashboardPage } from './DashboardPage'
+import * as preferencesApi from './dashboardPreferencesApi'
+import * as currencyApi from './currencyPreferencesApi'
+
+vi.mock('../auth/useAuth', () => ({ useAuth: () => ({ user: { id: 1 } }) }))
+vi.mock('./exchangeRates', () => ({
+  exchangeRateOptions: () => ({
+    queryKey: ['fx', 'test'],
+    queryFn: async () => ({ rates: { EUR: 1, USD: 2 }, time_last_update_utc: '' }),
+  }),
+}))
 
 vi.mock('echarts-for-react', () => ({
-  default: () => <div data-testid="spending-chart-mock" />,
+  default: ({ option }: { option: { series: { data: { value: number }[] }[] } }) => (
+    <div data-testid="spending-chart-mock">{option.series[0].data.map(item => item.value).join(',')}</div>
+  ),
 }))
 
 function renderPage() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(
+  const result = render(
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <BalanceVisibilityProvider>
@@ -28,6 +41,7 @@ function renderPage() {
       </BrowserRouter>
     </QueryClientProvider>,
   )
+  return { ...result, queryClient }
 }
 
 describe('DashboardPage', () => {
@@ -113,12 +127,18 @@ describe('DashboardPage', () => {
 
     vi.spyOn(recurringApi, 'listUpcomingRecurringPayments').mockResolvedValue([])
 
-    vi.spyOn(reportsApi, 'getSpendingReport').mockResolvedValue({
-      labels: ['Groceries', 'Transport'],
-      data: [120, 80],
+    vi.spyOn(preferencesApi, 'getDashboardPreferences').mockResolvedValue(preferencesApi.defaultDashboardPreferences)
+    vi.spyOn(currencyApi, 'getCurrencyPreferences').mockResolvedValue({ mode: 'both', base: 'EUR' })
+    vi.spyOn(reportsApi, 'getSpendingByCurrency').mockResolvedValue({
+      categories: { '1': 'Groceries', '2': 'Transport' },
+      currencies: { EUR: { '1': 120, '2': 80 } },
+    })
+    vi.spyOn(reportsApi, 'getIncomeByCurrency').mockResolvedValue({
+      categories: { '3': 'Salary', '4': 'Freelance' },
+      currencies: { EUR: { '3': 1000, '4': 500 }, USD: { '3': 200 } },
     })
 
-    renderPage()
+    const { queryClient } = renderPage()
 
     // Wait for the balance to appear
     expect(await screen.findByText(formatCurrency(1500))).toBeInTheDocument()
@@ -128,13 +148,46 @@ describe('DashboardPage', () => {
     expect(screen.getByText(formatCurrency(750))).toBeInTheDocument()
 
     // Check that at least one chart is rendered (could be multiple)
-    const charts = screen.getAllByTestId('spending-chart-mock')
-    expect(charts.length).toBeGreaterThan(0)
+    const income = await screen.findByRole('heading', { name: 'Income by category' })
+    expect(await within(income.closest('section')!).findByTestId('spending-chart-mock')).toHaveTextContent('1100,500')
+    const spending = screen.getByRole('heading', { name: 'Spending by category' })
+    expect(await within(spending.closest('section')!).findByTestId('spending-chart-mock')).toHaveTextContent('120,80')
 
     // Check for budget display
     expect(screen.getByText('Food')).toBeInTheDocument()
     expect(
       screen.getByText(`${formatCurrency(90)} / ${formatCurrency(300)}`),
     ).toBeInTheDocument()
+
+    // Per-user cached visibility changes reflow the board without hiding the headline or budgets.
+    for (const [key, title] of [
+      ['accounts', 'Accounts'], ['spending', 'Spending by category'],
+      ['income', 'Income by category'], ['recent', 'Recent activity'],
+    ] as const) {
+      queryClient.setQueryData(preferencesApi.dashboardPreferencesKey(1), {
+        ...preferencesApi.defaultDashboardPreferences, [key]: false,
+      })
+      await waitFor(() => expect(screen.queryByRole('heading', { name: title })).not.toBeInTheDocument())
+      expect(screen.getByRole('heading', { name: 'Budgets' })).toBeInTheDocument()
+      expect(screen.getByText(formatCurrency(1500))).toBeInTheDocument()
+    }
+    queryClient.setQueryData(preferencesApi.dashboardPreferencesKey(1), {
+      accounts: false, spending: false, income: false, recent: false,
+    })
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Income by category' })).not.toBeInTheDocument())
+    expect(screen.queryByRole('heading', { name: 'Accounts' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Spending by category' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Recent activity' })).not.toBeInTheDocument()
+
+    // Re-enable income and exercise the independent currency selector.
+    queryClient.setQueryData(['currency-preferences'], { mode: 'separate', base: 'EUR' })
+    queryClient.setQueryData(preferencesApi.dashboardPreferencesKey(1), {
+      accounts: false, spending: false, income: true, recent: false,
+    })
+    const selector = await screen.findByRole('combobox', { name: 'Chart currency' })
+    await userEvent.setup().selectOptions(selector, 'USD')
+    const incomeSection = screen.getByRole('heading', { name: 'Income by category' }).closest('section')!
+    expect(await within(incomeSection).findByTestId('spending-chart-mock')).toHaveTextContent('200')
+    expect(incomeSection).toHaveTextContent(formatCurrency(200, 'USD'))
   })
 })

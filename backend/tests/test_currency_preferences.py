@@ -85,3 +85,29 @@ def test_interface_preferences_partial_update(client):
     assert client.get(url).json() == {"language": "ru", "theme": "dark"}
     assert client.put(url, json={"language": "invalid"}).status_code == 422
     assert client.put(url, json={"theme": "invalid"}).status_code == 422
+
+
+def test_dashboard_preferences_defaults_partial_updates_and_user_isolation(client, db, seed_user):
+    from app.models import User
+    from app.utils.security import get_current_user_authenticated
+    import main
+
+    url = "/api/auth/me/dashboard-preferences"
+    defaults = {"accounts": True, "spending": True, "income": True, "recent": True}
+    assert client.get(url).json() == defaults
+    assert client.put(url, json={"accounts": False, "income": False}).json() == {
+        **defaults, "accounts": False, "income": False,
+    }
+    assert client.put(url, json={"recent": False}).json() == {
+        **defaults, "accounts": False, "income": False, "recent": False,
+    }
+    other = User(email="dashboard-other@example.com", hashed_password="x", is_active=True)
+    db.add(other)
+    db.commit()
+    main.app.dependency_overrides[get_current_user_authenticated] = lambda: other
+    assert client.get(url).json() == defaults
+    assert client.put(url, json={"spending": False}).json() == {**defaults, "spending": False}
+
+    main.app.dependency_overrides[get_current_user_authenticated] = lambda: seed_user
+    assert client.get(url).json() == {**defaults, "accounts": False, "income": False, "recent": False}
+    assert client.put(url, json={"income": True}).json()["income"] is True

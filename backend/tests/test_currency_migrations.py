@@ -58,3 +58,18 @@ def test_currency_migrations_preserve_existing_users_and_budgets():
         assert connection.execute(text(
             "SELECT currency FROM budgets WHERE id = 8"
         )).scalar_one() == "EUR"
+
+
+def test_dashboard_migration_preserves_existing_users_and_enables_all_blocks():
+    engine = create_engine("sqlite://")
+    with engine.begin() as connection:
+        connection.execute(text("CREATE TABLE users (id INTEGER PRIMARY KEY, email VARCHAR(255) NOT NULL)"))
+        connection.execute(text("INSERT INTO users VALUES (1, 'existing@example.com')"))
+        with Operations.context(MigrationContext.configure(connection)):
+            _load_revision("034_dashboard_preferences.py").upgrade()
+        assert tuple(connection.execute(text(
+            "SELECT email, dashboard_show_accounts, dashboard_show_spending, dashboard_show_income, dashboard_show_recent FROM users"
+        )).one()) == ("existing@example.com", 1, 1, 1, 1)
+        with Operations.context(MigrationContext.configure(connection)):
+            _load_revision("034_dashboard_preferences.py").downgrade()
+        assert connection.execute(text("SELECT email FROM users")).scalar_one() == "existing@example.com"

@@ -93,6 +93,40 @@ def update_currency_preferences(
     return get_currency_preferences(current_user)
 
 
+class DashboardPreferences(BaseModel):
+    accounts: bool = True
+    spending: bool = True
+    income: bool = True
+    recent: bool = True
+
+
+class DashboardPreferencesUpdate(BaseModel):
+    accounts: bool | None = None
+    spending: bool | None = None
+    income: bool | None = None
+    recent: bool | None = None
+
+
+@router.get("/me/dashboard-preferences", response_model=DashboardPreferences)
+def get_dashboard_preferences(current_user: User = Depends(get_current_user_authenticated)):
+    return {
+        field: getattr(current_user, f"dashboard_show_{field}")
+        for field in DashboardPreferences.model_fields
+    }
+
+
+@router.put("/me/dashboard-preferences", response_model=DashboardPreferences)
+def update_dashboard_preferences(
+    preferences: DashboardPreferencesUpdate,
+    current_user: User = Depends(get_current_user_authenticated),
+    db: Session = Depends(get_db),
+):
+    for field, value in preferences.model_dump(exclude_none=True).items():
+        setattr(current_user, f"dashboard_show_{field}", value)
+    db.commit()
+    return get_dashboard_preferences(current_user)
+
+
 class InterfacePreferences(BaseModel):
     language: str | None = Field(default=None, pattern="^(en|el|ru|fr|de|it|lu)$")
     theme: str | None = Field(default=None, pattern="^(light|dark|system)$")

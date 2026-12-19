@@ -50,6 +50,16 @@
     "hintSummary_other": "{{amount}} in {{count}} Kategorien",
     "mostOn": " · am meisten für {{category}}"
   },
+  "income": {
+    "title": "Einnahmen nach Kategorie",
+    "mostOn": " · am meisten aus {{category}}",
+    "noData": "Keine Einnahmen in diesem Zeitraum."
+  },
+  "categoryChart": {
+    "currency": "Diagrammwährung",
+    "loadError": "Kategoriedaten konnten nicht geladen werden.",
+    "missingRates": "Für die Umrechnung werden Wechselkurse benötigt."
+  },
   "spendingChart": {
     "noData": "Keine Ausgabendaten für diesen Zeitraum."
   },

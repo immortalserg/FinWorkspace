@@ -4,14 +4,26 @@ import { getCurrencyPreferences, updateCurrencyPreferences, type CurrencyPrefere
 import { exchangeRateOptions } from '../dashboard/exchangeRates'
 import { LanguageToggle } from '../components/LanguageToggle'
 import { ThemeToggle } from '../components/ThemeToggle'
+import { useAuth } from '../auth/useAuth'
+import { Switch } from '@/components/ui/switch'
+import { dashboardPreferencesKey, getDashboardPreferences, updateDashboardPreferences, type DashboardPreferences } from '../dashboard/dashboardPreferencesApi'
+
+const dashboardBlocks = ['accounts', 'spending', 'income', 'recent'] as const satisfies readonly (keyof DashboardPreferences)[]
 
 export function UserSettingsPage() {
-  const { t } = useTranslation('nav')
+  const { t } = useTranslation(['nav', 'dashboard'])
   const client = useQueryClient()
+  const { user } = useAuth()
+  const panelKey = dashboardPreferencesKey(user?.id)
   const preferences = useQuery({ queryKey: ['currency-preferences'], queryFn: getCurrencyPreferences })
   const save = useMutation({
     mutationFn: updateCurrencyPreferences,
     onSuccess: value => client.setQueryData(['currency-preferences'], value),
+  })
+  const dashboard = useQuery({ queryKey: panelKey, queryFn: getDashboardPreferences })
+  const saveDashboard = useMutation({
+    mutationFn: updateDashboardPreferences,
+    onSuccess: value => client.setQueryData(panelKey, value),
   })
   const value = preferences.data
   const rates = useQuery({ ...exchangeRateOptions(value?.base ?? 'EUR', value?.refresh_minutes, value?.provider), enabled: !!value })
@@ -25,6 +37,25 @@ export function UserSettingsPage() {
       </section>
       <section className="glass-panel space-y-3 rounded-xl border p-4">
         <h2 className="font-semibold">{t('items.dashboard')}</h2>
+        <div className="space-y-3 border-b pb-3">
+          <h3 className="text-sm font-medium">{t('userSettings.dashboardBlocks')}</h3>
+          {dashboard.isPending && <p role="status">…</p>}
+          {dashboard.isError && <p role="alert">{t('userSettings.loadError')}</p>}
+          {dashboard.data && dashboardBlocks.map(block => (
+            <div key={block} className="flex items-center justify-between gap-3">
+              <label className="text-sm" htmlFor={`dashboard-block-${block}`}>
+                {t(`${block}.title`, { ns: 'dashboard' })}
+              </label>
+              <Switch
+                id={`dashboard-block-${block}`}
+                checked={dashboard.data[block]}
+                disabled={saveDashboard.isPending}
+                onCheckedChange={checked => saveDashboard.mutate({ [block]: checked })}
+              />
+            </div>
+          ))}
+          {saveDashboard.isError && <p role="alert" className="text-destructive">{t('userSettings.saveError')}</p>}
+        </div>
         {preferences.isPending && <p role="status">…</p>}
         {preferences.isError && <p role="alert">{t('userSettings.loadError')}</p>}
         {value && <>

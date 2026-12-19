@@ -43,6 +43,16 @@
     "title": "Ausgaben no Kategorie",
     "reportsLink": "Rapporten"
   },
+  "income": {
+    "title": "Akommes no Kategorie",
+    "mostOn": " · am meeschte vun {{category}}",
+    "noData": "Keen Akommes fir dës Period."
+  },
+  "categoryChart": {
+    "currency": "Wärung vum Diagramm",
+    "loadError": "Kategorie-Donnéeë konnten net geluede ginn.",
+    "missingRates": "Wiesselcourse si fir d'Ëmrechnung néideg."
+  },
   "spendingChart": {
     "noData": "Keng Ausgabedate fir dës Period."
   },

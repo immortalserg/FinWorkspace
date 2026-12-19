@@ -8,6 +8,10 @@ Releases that add database migrations or new `.env` settings say so, so you know
 
 ### Added
 - Search reimbursement candidates by their original transaction amount, description or category (including split allocations).
+- Dashboard income-by-category chart and per-user visibility switches for accounts, category charts and recent activity.
+
+### Notes
+- Includes database migration 034 for dashboard preferences. Back up the database before upgrading.
 
 ## [1.7.0] - 2026-12-03
 

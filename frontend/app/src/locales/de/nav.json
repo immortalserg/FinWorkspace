@@ -105,6 +105,7 @@
     }
   },
   "userSettings": {
+    "dashboardBlocks": "Dashboard-Blöcke",
     "title": "Benutzereinstellungen",
     "interface": "Oberfläche",
     "loadError": "Einstellungen konnten nicht geladen werden",

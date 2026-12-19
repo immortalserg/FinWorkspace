@@ -103,16 +103,8 @@ def get_report_types():
     }
 
 
-@router.get("/spending-by-currency")
-def get_spending_by_currency(
-    start_date: Optional[date] = None,
-    end_date: Optional[date] = None,
-    account_ids: Optional[str] = None,
-    category_ids: Optional[str] = None,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    """Category spending separated by currency, including allocations and reimbursements."""
+def _category_totals_by_currency(db, user_id, tx_type, start_date, end_date, account_ids, category_ids):
+    """Category totals separated by source account currency."""
     if start_date is None:
         start_date = date.today().replace(day=1)
     if end_date is None:
@@ -120,9 +112,9 @@ def get_spending_by_currency(
     query = db.query(Account.currency).join(
         Transaction, Transaction.account_id == Account.id
     ).filter(
-        Account.user_id == current_user.id,
-        Transaction.user_id == current_user.id,
-        Transaction.type == "expense",
+        Account.user_id == user_id,
+        Transaction.user_id == user_id,
+        Transaction.type == tx_type,
         Transaction.date >= start_date,
         Transaction.date <= end_date,
     )
@@ -133,17 +125,45 @@ def get_spending_by_currency(
     result = {}
     for currency in currencies:
         totals, _ = _category_totals(
-            db, current_user.id, "expense", start_date, end_date,
+            db, user_id, tx_type, start_date, end_date,
             account_ids, category_ids, currency,
         )
         result[currency] = {str(category_id): round(value, 2) for category_id, value in totals.items()}
     categories = db.query(Category).filter(
-        (Category.user_id == current_user.id) | (Category.is_system.is_(True))
+        (Category.user_id == user_id) | (Category.is_system.is_(True))
     ).all()
     return {
         "categories": {str(category.id): category.name for category in categories},
         "currencies": result,
     }
+
+
+@router.get("/spending-by-currency")
+def get_spending_by_currency(
+    start_date: Optional[date] = None,
+    end_date: Optional[date] = None,
+    account_ids: Optional[str] = None,
+    category_ids: Optional[str] = None,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return _category_totals_by_currency(
+        db, current_user.id, "expense", start_date, end_date, account_ids, category_ids,
+    )
+
+
+@router.get("/income-by-currency")
+def get_income_by_currency(
+    start_date: Optional[date] = None,
+    end_date: Optional[date] = None,
+    account_ids: Optional[str] = None,
+    category_ids: Optional[str] = None,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return _category_totals_by_currency(
+        db, current_user.id, "income", start_date, end_date, account_ids, category_ids,
+    )
 
 
 @router.get("/spending", response_model=SpendingReport)

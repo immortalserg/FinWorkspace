@@ -13,6 +13,7 @@ import {
   TargetIcon,
   WalletIcon,
 } from '@hugeicons/core-free-icons'
+import { useAuth } from '../auth/useAuth'
 import { useActiveAccounts } from '../accounts/useAccounts'
 import { useBankConnections } from '../bank-sync/useBankSync'
 import { needsReauth } from '../bank-sync/connectionHealth'
@@ -42,9 +43,10 @@ import {
   ItemMedia,
   ItemTitle,
 } from '@/components/ui/item'
-import { getCashflowReport, getCashflowByCurrency, getSpendingReport, getSpendingByCurrency } from './reportsApi'
+import { getCashflowReport, getCashflowByCurrency, getSpendingByCurrency, getIncomeByCurrency } from './reportsApi'
 import { exchangeRateOptions } from './exchangeRates'
-import { getCurrencyPreferences } from './currencyPreferencesApi'
+import { getCurrencyPreferences, type CurrencyPreferences } from './currencyPreferencesApi'
+import { dashboardPreferencesKey, defaultDashboardPreferences, getDashboardPreferences } from './dashboardPreferencesApi'
 import { listUpcomingDebtPayments, type UpcomingDebtPayment } from '../debts/debtsApi'
 import {
   listUpcomingRecurringPayments,
@@ -123,7 +125,16 @@ function itemKey(item: DashboardAccountItem): string {
 
 export function DashboardPage() {
   const { t, i18n } = useTranslation('dashboard')
-  const [spendingCurrency, setSpendingCurrency] = useState<string>('')
+  const { user } = useAuth()
+  const preferences = useQuery({
+    queryKey: dashboardPreferencesKey(user?.id),
+    queryFn: getDashboardPreferences,
+    retry: false,
+  })
+  // Don't briefly display blocks the user has disabled while loading preferences.
+  const panelPreferences = preferences.data ?? (preferences.isPending
+    ? { accounts: false, spending: false, income: false, recent: false }
+    : defaultDashboardPreferences)
   const { data: currencySettings = { mode: 'both', base: 'EUR' } } = useQuery({
     queryKey: ['currency-preferences'],
     queryFn: getCurrencyPreferences,
@@ -178,19 +189,9 @@ export function DashboardPage() {
   const { data: recentTxnData, isLoading: recentTxnLoading } = useTransactions({
     page: 1,
     per_page: 6,
-  })
-
-  const { data: spendingReport, isLoading: reportLoading } = useQuery({
-    queryKey: queryKeys.spendingReport(monthRange),
-    queryFn: () => getSpendingReport(monthRange),
-  })
+  }, { enabled: panelPreferences.recent })
 
   const hasMultipleAccountCurrencies = new Set((accounts ?? []).map(account => account.currency || 'EUR')).size > 1
-  const { data: currencySpending, isLoading: currencySpendingLoading } = useQuery({
-    queryKey: ['spending-by-currency', monthRange],
-    queryFn: () => getSpendingByCurrency(monthRange),
-    enabled: hasMultipleAccountCurrencies,
-  })
 
   const { data: upcomingDebts, isLoading: debtsLoading } = useQuery({
     queryKey: queryKeys.upcomingDebtPayments,
@@ -255,42 +256,6 @@ export function DashboardPage() {
     return currencySettings.mode === 'both' ? `${converted} (${separate})` : converted
   }
   const accountCount = accounts?.length ?? 0
-
-  const totalSpent = spendingReport?.data.reduce((a, b) => a + b, 0) ?? 0
-
-  const spendingCurrencyEntries = Object.entries(currencySpending?.currencies ?? {})
-  const spendingMissingRates = spendingCurrencyEntries.some(([currency, values]) =>
-    Object.values(values).some(value => value !== 0) &&
-    currency !== currencySettings.base && !((fxRates?.rates[currency] ?? 0) > 0))
-  const convertedSpending = (() => {
-    if (!hasMultipleAccountCurrencies) return spendingReport
-    if (!currencySpending || spendingMissingRates) return undefined
-    const totals: Record<string, number> = {}
-    for (const [currency, values] of spendingCurrencyEntries) {
-      const rate = currency === currencySettings.base ? 1 : fxRates?.rates[currency]
-      if (!rate || rate <= 0) continue
-      for (const [categoryId, amount] of Object.entries(values)) {
-        totals[categoryId] = (totals[categoryId] ?? 0) + amount / rate
-      }
-    }
-    const ids = Object.keys(totals).sort((a, b) => totals[b] - totals[a])
-    return { labels: ids.map(id => currencySpending.categories[id] ?? id), data: ids.map(id => totals[id]) }
-  })()
-  const availableSpendingCurrencies = spendingCurrencyEntries.map(([currency]) => currency).sort()
-  const selectedSpendingCurrency = availableSpendingCurrencies.includes(spendingCurrency)
-    ? spendingCurrency : availableSpendingCurrencies[0] ?? currencySettings.base
-  const separateSpending = (() => {
-    if (!currencySpending) return undefined
-    const values = currencySpending.currencies[selectedSpendingCurrency] ?? {}
-    const ids = Object.keys(values).sort((a, b) => values[b] - values[a])
-    return { labels: ids.map(id => currencySpending.categories[id] ?? id), data: ids.map(id => values[id]) }
-  })()
-  const showSeparateSpending = hasMultipleAccountCurrencies && currencySettings.mode === 'separate'
-  const displaySpending = showSeparateSpending ? separateSpending
-    : hasMultipleAccountCurrencies ? convertedSpending : spendingReport
-  const spendingDisplayCurrency = showSeparateSpending ? selectedSpendingCurrency
-    : hasMultipleAccountCurrencies ? currencySettings.base : singleCurrency
-  const spendingPanelLoading = reportLoading || (hasMultipleAccountCurrencies && currencySpendingLoading)
 
   const categoryColors = useMemo(() => {
     const map: Record<string, string> = {}
@@ -385,7 +350,7 @@ export function DashboardPage() {
   // to bottom) versus the two independent desktop columns need a different
   // sequence, and a plain CSS grid can't reorder without coupling row heights
   // across columns again.
-  const accountsPanel = (
+  const accountsPanel = panelPreferences.accounts && (
     <Panel
       key="accounts"
       title={t('accounts.title')}
@@ -491,49 +456,28 @@ export function DashboardPage() {
     </Panel>
   )
 
-  const spendingPanel = (
-    <Panel
-      key="spending"
-      title={t('spending.title')}
-      hint={
-        spendingPanelLoading || (hasMultipleAccountCurrencies && !showSeparateSpending && (spendingMissingRates || !currencySpending))
-          ? undefined
-          : `${t('spending.hintSummary', {
-              amount: formatCurrency(hasMultipleAccountCurrencies ? (displaySpending?.data.reduce((a, b) => a + b, 0) ?? 0) : totalSpent, spendingDisplayCurrency),
-              count: displaySpending?.labels.length ?? 0,
-            })}${displaySpending?.labels[0] ? t('spending.mostOn', { category: displaySpending.labels[0] }) : ''}`
-      }
-      icon={TagIcon}
-      to="/reports"
-      linkLabel={t('spending.reportsLink')}
-    >
-      {showSeparateSpending && availableSpendingCurrencies.length > 0 && (
-        <div className="mb-3 flex items-center gap-2">
-          <label htmlFor="dashboard-spending-currency" className="text-xs text-muted-foreground">
-            {ru ? 'Валюта графика' : 'Chart currency'}
-          </label>
-          <select
-            id="dashboard-spending-currency"
-            className="rounded-md border border-input bg-background px-2 py-1 text-sm"
-            value={selectedSpendingCurrency}
-            onChange={event => setSpendingCurrency(event.target.value)}
-          >
-            {availableSpendingCurrencies.map(currency => (
-              <option key={currency} value={currency}>{currency}</option>
-            ))}
-          </select>
-        </div>
-      )}
-      {spendingPanelLoading ? (
-        <Skeleton className="h-[280px] w-full" />
-      ) : hasMultipleAccountCurrencies && !showSeparateSpending && (spendingMissingRates || !currencySpending) ? (
-        <p className="py-6 text-sm text-muted-foreground">
-          {ru ? 'Для пересчёта расходов по категориям необходимы обменные курсы.' : 'Exchange rates are required to convert category spending.'}
-        </p>
-      ) : (
-        <SpendingChart report={displaySpending} colorByLabel={categoryColors} height={280} />
-      )}
-    </Panel>
+  const spendingPanel = panelPreferences.spending && (
+    <CategoryReportPanel
+      kind="spending"
+      monthRange={monthRange}
+      currencySettings={currencySettings}
+      rates={fxRates?.rates}
+      hasMultipleAccountCurrencies={hasMultipleAccountCurrencies}
+      fallbackCurrency={singleCurrency}
+      categoryColors={categoryColors}
+    />
+  )
+
+  const incomePanel = panelPreferences.income && (
+    <CategoryReportPanel
+      kind="income"
+      monthRange={monthRange}
+      currencySettings={currencySettings}
+      rates={fxRates?.rates}
+      hasMultipleAccountCurrencies={hasMultipleAccountCurrencies}
+      fallbackCurrency={singleCurrency}
+      categoryColors={categoryColors}
+    />
   )
 
   const budgetsPanel = (
@@ -573,7 +517,7 @@ export function DashboardPage() {
     </Panel>
   )
 
-  const recentPanel = (
+  const recentPanel = panelPreferences.recent && (
     <Panel
       key="recent"
       title={t('recent.title')}
@@ -756,12 +700,15 @@ export function DashboardPage() {
         // Two independent columns rather than a shared grid — each column
         // stacks its own cards back-to-back, so a tall card in one column
         // never leaves a gap above the next card in the other column.
-        <div className="grid items-start gap-5 lg:grid-cols-3">
-          <div className="flex flex-col gap-5 lg:col-span-2">
-            {accountsPanel}
-            {spendingPanel}
-            {recentPanel}
-          </div>
+        <div className={cn("grid items-start gap-5", (accountsPanel || spendingPanel || incomePanel || recentPanel) && "lg:grid-cols-3")}>
+          {(accountsPanel || spendingPanel || incomePanel || recentPanel) && (
+            <div className="flex flex-col gap-5 lg:col-span-2">
+              {accountsPanel}
+              {spendingPanel}
+              {incomePanel}
+              {recentPanel}
+            </div>
+          )}
           <div className="flex flex-col gap-5">
             {duePanel}
             {budgetsPanel}
@@ -774,12 +721,108 @@ export function DashboardPage() {
           {accountsPanel}
           {duePanel}
           {spendingPanel}
+          {incomePanel}
           {budgetsPanel}
           {recentPanel}
           {goalsPanel}
         </div>
       )}
     </PageContainer>
+  )
+}
+
+/** Shared monthly category chart for both money flows. */
+function CategoryReportPanel({
+  kind,
+  monthRange,
+  currencySettings,
+  rates,
+  hasMultipleAccountCurrencies,
+  fallbackCurrency,
+  categoryColors,
+}: {
+  kind: 'spending' | 'income'
+  monthRange: ReturnType<typeof currentMonthRange>
+  currencySettings: CurrencyPreferences
+  rates?: Record<string, number>
+  hasMultipleAccountCurrencies: boolean
+  fallbackCurrency: string
+  categoryColors: Record<string, string>
+}) {
+  const { t } = useTranslation('dashboard')
+  const { user } = useAuth()
+  const [currency, setCurrency] = useState('')
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['reports', 'dashboard-category', user?.id, kind, monthRange],
+    queryFn: () => (kind === 'income' ? getIncomeByCurrency : getSpendingByCurrency)(monthRange),
+  })
+  // Use the currencies of the actual transactions, including closed accounts.
+  const entries = Object.entries(data?.currencies ?? {})
+  const currencies = entries.map(([code]) => code).sort()
+  const mixed = hasMultipleAccountCurrencies || currencies.length > 1
+  const separate = mixed && currencySettings.mode === 'separate'
+  const selected = currencies.includes(currency) ? currency : currencies[0] ?? fallbackCurrency
+  const displayCurrency = separate || !mixed ? selected : currencySettings.base
+  const missingRates = mixed && !separate && entries.some(([code, amounts]) =>
+    Object.values(amounts).some(amount => amount > 0) &&
+    code !== currencySettings.base && !((rates?.[code] ?? 0) > 0),
+  )
+
+  const totals: Record<string, number> = {}
+  if (!missingRates) {
+    for (const [code, amounts] of entries) {
+      if ((separate || !mixed) && code !== selected) continue
+      const rate = separate || !mixed || code === currencySettings.base ? 1 : rates?.[code]
+      if (!rate || rate <= 0) continue
+      for (const [id, amount] of Object.entries(amounts)) {
+        totals[id] = (totals[id] ?? 0) + amount / rate
+      }
+    }
+  }
+  const ids = Object.keys(totals).filter(id => totals[id] > 0).sort((a, b) => totals[b] - totals[a])
+  const report = { labels: ids.map(id => data?.categories[id] ?? id), data: ids.map(id => totals[id]) }
+  const total = report.data.reduce((sum, amount) => sum + amount, 0)
+  return (
+    <Panel
+      title={t(`${kind}.title`)}
+      hint={isLoading || isError || missingRates ? undefined : `${t('spending.hintSummary', {
+        amount: formatCurrency(total, displayCurrency), count: ids.length,
+      })}${report.labels[0] ? t(`${kind}.mostOn`, { category: report.labels[0] }) : ''}`}
+      icon={TagIcon}
+      to="/reports"
+      linkLabel={t('spending.reportsLink')}
+    >
+      {separate && currencies.length > 0 && (
+        <div className="mb-3 flex items-center gap-2">
+          <label htmlFor={`dashboard-${kind}-currency`} className="text-xs text-muted-foreground">
+            {t('categoryChart.currency')}
+          </label>
+          <select
+            id={`dashboard-${kind}-currency`}
+            className="rounded-md border border-input bg-background px-2 py-1 text-sm"
+            value={selected}
+            onChange={event => setCurrency(event.target.value)}
+          >
+            {currencies.map(code => <option key={code} value={code}>{code}</option>)}
+          </select>
+        </div>
+      )}
+      {isLoading ? (
+        <Skeleton className="h-[280px] w-full" />
+      ) : isError ? (
+        <EmptyLine>{t('categoryChart.loadError')}</EmptyLine>
+      ) : missingRates ? (
+        <EmptyLine>{t('categoryChart.missingRates')}</EmptyLine>
+      ) : (
+        <SpendingChart
+          report={report}
+          colorByLabel={categoryColors}
+          height={280}
+          currency={displayCurrency}
+          kind={kind}
+        />
+      )}
+    </Panel>
   )
 }
 
