@@ -6,6 +6,8 @@ Releases that add database migrations or new `.env` settings say so, so you know
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-19
+
 ### Added
 - Search reimbursement candidates by their original transaction amount, description or category (including split allocations).
 - Dashboard income-by-category chart and per-user visibility switches for accounts, category charts and recent activity.
@@ -187,7 +189,8 @@ First public release.
 - The Privacy Policy and Terms pages read the operator's name, contact email and jurisdiction from the server instead of compiled-in values. **Action required:** set `LEGAL_OPERATOR_NAME`, `LEGAL_CONTACT_EMAIL` and `LEGAL_JURISDICTION` in `.env`. Until you do, those pages show a "not configured" notice. See [Configuration](docs/configuration.md#legal-pages).
 - `docker-compose.yml` now names the published image. `docker compose pull && docker compose up -d` updates without building.
 
-[Unreleased]: https://github.com/immortalserg/FinWorkspace/compare/v1.6.3...HEAD
+[Unreleased]: https://github.com/immortalserg/FinWorkspace/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/immortalserg/FinWorkspace/compare/v1.7.0...v1.8.0
 [1.6.3]: https://github.com/immortalserg/FinWorkspace/compare/v1.6.2...v1.6.3
 [1.3.1]: https://github.com/immortalserg/FinWorkspace/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/immortalserg/FinWorkspace/compare/v1.2.0...v1.3.0
