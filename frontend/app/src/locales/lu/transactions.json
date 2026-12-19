@@ -219,6 +219,7 @@
     "pendingHint": "Vun denger Bank nach net definitiv gebucht. De Betrag kann nach änneren oder verschwannen."
   },
   "reimbursement": {
+    "searchPlaceholder": "No Beschreiwung oder Betrag sichen",
     "header": {
       "total": "Betrag"
     },

@@ -99,3 +99,39 @@ def test_bulk_delete_and_account_delete_remove_links(client, db, seed_user):
     _link(client, expense, income)
     client.delete(f"/api/accounts/{expense.account_id}")
     assert db.query(TransactionReimbursement).count() == 0
+
+
+def test_search_candidates_by_original_amount_before_limit(client, db, seed_user):
+    from datetime import date
+
+    expense, income = _pair(db, seed_user, expense=1234.56)
+    expense.date = date(2026, 1, 1)
+    account = expense.account
+    # The original amount is still searchable after a partial reimbursement.
+    _link(client, expense, income, amount=10.0)
+    # A more recent, but different amount must not crowd out the match.
+    make_transaction(db, seed_user, account, amount=1234.57, type="expense")
+    pending = make_transaction(db, seed_user, account, amount=1234.56, type="expense")
+    pending.is_pending = True
+    make_transaction(db, seed_user, account, amount=1234.56, type="income")
+    db.commit()
+
+    url = f"/api/transactions/{income.id}/reimbursement-candidates"
+    for search in ("1234.56", "1234,56", "-1234,56", "1.234,56", "1 234,56", "Dinner"):
+        response = client.get(url, params={"search": search, "limit": 1})
+        assert response.status_code == 200
+        assert [(c["id"], c["amount"], c["remaining"]) for c in response.json()] == [
+            (expense.id, 1234.56, 1224.56)
+        ]
+
+    assert client.get(url, params={"search": "1234,55"}).json() == []
+
+
+def test_search_candidates_by_integer_amount_from_expense(client, db, seed_user):
+    expense, income = _pair(db, seed_user, income=33.0)
+    url = f"/api/transactions/{expense.id}/reimbursement-candidates"
+
+    for search in ("33", "33,00", "+33.0", "George"):
+        response = client.get(url, params={"search": search})
+        assert response.status_code == 200
+        assert [c["id"] for c in response.json()] == [income.id]

@@ -1,3 +1,5 @@
+import math
+import re
 from typing import List, Optional, Union
 
 from sqlalchemy import ScalarSelect, func, or_
@@ -115,8 +117,19 @@ class ReimbursementService:
             Transaction.is_pending.is_(False),
             Transaction.effective_amount > 0.005,
         )
-        if search:
-            query = query.filter(Transaction.description.ilike(f"%{search}%"))
+        if search and (search := search.strip()):
+            # Keep the existing description search, and recognise exact amounts
+            # in both decimal conventions (including the EU grouping shown in
+            # the UI). An expense may be displayed with a minus sign.
+            matches = [Transaction.description.ilike(f"%{search}%")]
+            amount_text = search.replace("−", "-")
+            if re.fullmatch(r"[+-]?[0-9]{1,3}(?:[. ][0-9]{3})+(?:,[0-9]{1,2})?", amount_text):
+                amount_text = amount_text.replace(".", "").replace(" ", "")
+            if re.fullmatch(r"[+-]?[0-9]+(?:[.,][0-9]{1,2})?", amount_text):
+                amount = abs(float(amount_text.replace(",", ".")))
+                if math.isfinite(amount):
+                    matches.append(func.round(Transaction.amount, 2) == amount)
+            query = query.filter(or_(*matches))
         distance = func.abs(func.julianday(Transaction.date) - func.julianday(tx.date))
         return query.order_by(distance).limit(limit).all()
 

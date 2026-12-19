@@ -6,6 +6,9 @@ Releases that add database migrations or new `.env` settings say so, so you know
 
 ## [Unreleased]
 
+### Added
+- Search reimbursement candidates by their original transaction amount or description.
+
 ## [1.7.0] - 2026-12-03
 
 ### Added

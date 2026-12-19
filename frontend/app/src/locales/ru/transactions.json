@@ -260,7 +260,7 @@
       "linked": "Возвращено",
       "remaining": "Осталось связать"
     },
-    "searchPlaceholder": "Поиск по описанию",
+    "searchPlaceholder": "Поиск по описанию или сумме",
     "candidatesLoading": "Ищем транзакции…",
     "noCandidates": "Нет транзакций, которые можно связать.",
     "fullyLinked": "Эта транзакция связана полностью.",

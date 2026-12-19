@@ -50,6 +50,20 @@ function renderDialog() {
 describe('ReimbursementDialog', () => {
   afterEach(() => vi.restoreAllMocks())
 
+  it('forwards a decimal amount search and shows the original amount of a partially linked candidate', async () => {
+    const search = vi.spyOn(transactionsApi, 'getReimbursementCandidates').mockImplementation(
+      async (_id, query) => query === '50,00' ? [{ ...george, remaining: 30 }] : [],
+    )
+    const user = userEvent.setup()
+    renderDialog()
+
+    await user.type(screen.getByRole('textbox', { name: 'Search by description or amount' }), '50,00')
+    await waitFor(() => expect(search).toHaveBeenCalledWith(1, '50,00'))
+    const candidate = await screen.findByRole('button', { name: /George paid back/ })
+    expect(candidate).toHaveTextContent('50,00 €')
+    expect(candidate).toHaveTextContent('30,00 €')
+  })
+
   it('pre-fills the amount with the smaller remainder, rejects more, and links the amount', async () => {
     vi.spyOn(transactionsApi, 'getReimbursementCandidates').mockResolvedValue([george])
     const link = vi.spyOn(transactionsApi, 'linkReimbursement').mockResolvedValue(expense)
