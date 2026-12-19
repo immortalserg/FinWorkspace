@@ -105,6 +105,7 @@
     }
   },
   "userSettings": {
+    "transactionsPageSize": "Nombre de transactions par page par défaut",
     "dashboardBlocks": "Blocs du tableau de bord",
     "title": "Paramètres utilisateur",
     "interface": "Interface",

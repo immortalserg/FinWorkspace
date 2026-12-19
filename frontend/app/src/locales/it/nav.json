@@ -105,6 +105,7 @@
     }
   },
   "userSettings": {
+    "transactionsPageSize": "Transazioni per pagina predefinite",
     "dashboardBlocks": "Blocchi della dashboard",
     "title": "Impostazioni utente",
     "interface": "Interfaccia",

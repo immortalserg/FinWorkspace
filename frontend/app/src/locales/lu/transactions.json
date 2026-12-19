@@ -1,5 +1,6 @@
 {
   "page": {
+    "rowsPerPage": "Zeile pro Säit",
     "title": "Transaktiounen",
     "description": "All Euro, deen erakënnt, erausgeet oder tëscht dengen Konten transferéiert gëtt.",
     "actions": {

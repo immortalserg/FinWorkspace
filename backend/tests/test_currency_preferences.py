@@ -111,3 +111,28 @@ def test_dashboard_preferences_defaults_partial_updates_and_user_isolation(clien
     main.app.dependency_overrides[get_current_user_authenticated] = lambda: seed_user
     assert client.get(url).json() == {**defaults, "accounts": False, "income": False, "recent": False}
     assert client.put(url, json={"income": True}).json()["income"] is True
+
+
+def test_transaction_page_size_preferences_are_validated_and_user_specific(client, db, seed_user):
+    from app.models import User
+    from app.utils.security import get_current_user_authenticated
+    import main
+
+    url = "/api/auth/me/transaction-preferences"
+    assert client.get(url).json() == {"page_size": 20}
+    for size in (10, 20, 30, 50, 100):
+        response = client.put(url, json={"page_size": size})
+        assert response.status_code == 200
+        assert response.json() == {"page_size": size}
+    for invalid in (0, 25, 1000, -10, None, "invalid"):
+        assert client.put(url, json={"page_size": invalid}).status_code == 422
+    assert client.get(url).json() == {"page_size": 100}
+
+    other = User(email="transaction-page-size@example.com", hashed_password="x", is_active=True)
+    db.add(other)
+    db.commit()
+    main.app.dependency_overrides[get_current_user_authenticated] = lambda: other
+    assert client.get(url).json() == {"page_size": 20}
+    assert client.put(url, json={"page_size": 30}).json() == {"page_size": 30}
+    main.app.dependency_overrides[get_current_user_authenticated] = lambda: seed_user
+    assert client.get(url).json() == {"page_size": 100}

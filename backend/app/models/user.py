@@ -24,6 +24,7 @@ class User(Base):
     dashboard_show_spending = Column(Boolean, nullable=False, default=True)
     dashboard_show_income = Column(Boolean, nullable=False, default=True)
     dashboard_show_recent = Column(Boolean, nullable=False, default=True)
+    transactions_page_size = Column(Integer, nullable=False, default=20)
     interface_language = Column(String(2), nullable=True)
     interface_theme = Column(String(6), nullable=True)
     is_active = Column(Boolean, default=True)

@@ -105,6 +105,7 @@
     }
   },
   "userSettings": {
+    "transactionsPageSize": "Количество транзакций на странице по умолчанию",
     "dashboardBlocks": "Блоки на панели",
     "title": "Настройки пользователя",
     "interface": "Интерфейс",

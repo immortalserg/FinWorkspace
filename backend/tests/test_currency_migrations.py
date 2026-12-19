@@ -73,3 +73,18 @@ def test_dashboard_migration_preserves_existing_users_and_enables_all_blocks():
         with Operations.context(MigrationContext.configure(connection)):
             _load_revision("034_dashboard_preferences.py").downgrade()
         assert connection.execute(text("SELECT email FROM users")).scalar_one() == "existing@example.com"
+
+
+def test_transaction_page_size_migration_preserves_existing_users_and_default():
+    engine = create_engine("sqlite://")
+    with engine.begin() as connection:
+        connection.execute(text("CREATE TABLE users (id INTEGER PRIMARY KEY, email VARCHAR(255) NOT NULL)"))
+        connection.execute(text("INSERT INTO users VALUES (1, 'existing@example.com')"))
+        with Operations.context(MigrationContext.configure(connection)):
+            _load_revision("035_transaction_page_size.py").upgrade()
+        assert tuple(connection.execute(text(
+            "SELECT email, transactions_page_size FROM users"
+        )).one()) == ("existing@example.com", 20)
+        with Operations.context(MigrationContext.configure(connection)):
+            _load_revision("035_transaction_page_size.py").downgrade()
+        assert connection.execute(text("SELECT email FROM users")).scalar_one() == "existing@example.com"

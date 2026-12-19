@@ -5,6 +5,7 @@ import { exchangeRateOptions } from '../dashboard/exchangeRates'
 import { LanguageToggle } from '../components/LanguageToggle'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { useAuth } from '../auth/useAuth'
+import { getTransactionPreferences, updateTransactionPreferences, transactionPreferencesKey, transactionPageSizes, type TransactionPageSize } from '../transactions/transactionPreferencesApi'
 import { Switch } from '@/components/ui/switch'
 import { dashboardPreferencesKey, getDashboardPreferences, updateDashboardPreferences, type DashboardPreferences } from '../dashboard/dashboardPreferencesApi'
 
@@ -24,6 +25,12 @@ export function UserSettingsPage() {
   const saveDashboard = useMutation({
     mutationFn: updateDashboardPreferences,
     onSuccess: value => client.setQueryData(panelKey, value),
+  })
+  const transactionKey = transactionPreferencesKey(user?.id)
+  const transactions = useQuery({ queryKey: transactionKey, queryFn: getTransactionPreferences })
+  const saveTransactions = useMutation({
+    mutationFn: updateTransactionPreferences,
+    onSuccess: value => client.setQueryData(transactionKey, value),
   })
   const value = preferences.data
   const rates = useQuery({ ...exchangeRateOptions(value?.base ?? 'EUR', value?.refresh_minutes, value?.provider), enabled: !!value })
@@ -72,6 +79,26 @@ export function UserSettingsPage() {
           {save.isError && <p role="alert" className="text-destructive">{t('userSettings.saveError')}</p>}
           <p className="text-xs text-muted-foreground">{t('userSettings.saved')}</p>
         </>}
+      </section>
+      <section className="glass-panel space-y-3 rounded-xl border p-4">
+        <h2 className="font-semibold">{t('items.transactions')}</h2>
+        {transactions.isPending && <p role="status">…</p>}
+        {transactions.isError && <p role="alert">{t('userSettings.loadError')}</p>}
+        {transactions.data && (
+          <>
+            <label className="block text-sm" htmlFor="transaction-page-size">{t('userSettings.transactionsPageSize')}</label>
+            <select
+              id="transaction-page-size"
+              className="w-full rounded-md border bg-background p-2"
+              disabled={saveTransactions.isPending}
+              value={transactions.data.page_size}
+              onChange={event => saveTransactions.mutate({ page_size: Number(event.target.value) as TransactionPageSize })}
+            >
+              {transactionPageSizes.map(size => <option key={size} value={size}>{size}</option>)}
+            </select>
+          </>
+        )}
+        {saveTransactions.isError && <p role="alert" className="text-destructive">{t('userSettings.saveError')}</p>}
       </section>
       <section className="glass-panel space-y-3 rounded-xl border p-4">
         <h2 className="font-semibold">{t('userSettings.currencies')}</h2>

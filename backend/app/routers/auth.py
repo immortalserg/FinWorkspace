@@ -1,5 +1,6 @@
 import logging
 from datetime import datetime, timedelta
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, EmailStr, Field
@@ -125,6 +126,26 @@ def update_dashboard_preferences(
         setattr(current_user, f"dashboard_show_{field}", value)
     db.commit()
     return get_dashboard_preferences(current_user)
+
+
+class TransactionPreferences(BaseModel):
+    page_size: Literal[10, 20, 30, 50, 100]
+
+
+@router.get("/me/transaction-preferences", response_model=TransactionPreferences)
+def get_transaction_preferences(current_user: User = Depends(get_current_user_authenticated)):
+    return {"page_size": current_user.transactions_page_size}
+
+
+@router.put("/me/transaction-preferences", response_model=TransactionPreferences)
+def update_transaction_preferences(
+    preferences: TransactionPreferences,
+    current_user: User = Depends(get_current_user_authenticated),
+    db: Session = Depends(get_db),
+):
+    current_user.transactions_page_size = preferences.page_size
+    db.commit()
+    return get_transaction_preferences(current_user)
 
 
 class InterfacePreferences(BaseModel):

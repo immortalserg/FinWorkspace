@@ -1,5 +1,6 @@
 {
   "page": {
+    "rowsPerPage": "Righe per pagina",
     "title": "Transazioni",
     "description": "Every euro in, out, e moved between tuo conti.",
     "actions": {

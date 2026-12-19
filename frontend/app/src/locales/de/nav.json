@@ -105,6 +105,7 @@
     }
   },
   "userSettings": {
+    "transactionsPageSize": "Standardanzahl der Transaktionen pro Seite",
     "dashboardBlocks": "Dashboard-Blöcke",
     "title": "Benutzereinstellungen",
     "interface": "Oberfläche",
