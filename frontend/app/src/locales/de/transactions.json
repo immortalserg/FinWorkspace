@@ -256,7 +256,7 @@
       "linked": "Paid back",
       "remaining": "Übrig bis link"
     },
-    "searchPlaceholder": "Suche nach Beschreibung oder Betrag",
+    "searchPlaceholder": "Suche nach Beschreibung, Betrag oder Kategorie",
     "candidatesLoading": "Looking für Transaktionen…",
     "noCandidates": "Keine Transaktionen verfügbar bis link.",
     "fullyLinked": "Dieser Transaktion ist fully linked.",

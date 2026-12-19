@@ -57,11 +57,26 @@ describe('ReimbursementDialog', () => {
     const user = userEvent.setup()
     renderDialog()
 
-    await user.type(screen.getByRole('textbox', { name: 'Search by description or amount' }), '50,00')
+    await user.type(screen.getByRole('textbox', { name: 'Search by description, amount or category' }), '50,00')
     await waitFor(() => expect(search).toHaveBeenCalledWith(1, '50,00'))
     const candidate = await screen.findByRole('button', { name: /George paid back/ })
     expect(candidate).toHaveTextContent('50,00 €')
     expect(candidate).toHaveTextContent('30,00 €')
+  })
+
+  it('searches by category and displays category names on the candidate', async () => {
+    const search = vi.spyOn(transactionsApi, 'getReimbursementCandidates').mockImplementation(
+      async (_id, query) => query === 'Groceries'
+        ? [{ ...george, category_names: ['Groceries', 'Household'] }]
+        : [],
+    )
+    const user = userEvent.setup()
+    renderDialog()
+
+    await user.type(screen.getByRole('textbox', { name: 'Search by description, amount or category' }), 'Groceries')
+    await waitFor(() => expect(search).toHaveBeenCalledWith(1, 'Groceries'))
+    const candidate = await screen.findByRole('button', { name: /George paid back/ })
+    expect(candidate).toHaveTextContent('Groceries · Household')
   })
 
   it('pre-fills the amount with the smaller remainder, rejects more, and links the amount', async () => {

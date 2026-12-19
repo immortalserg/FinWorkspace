@@ -1,5 +1,5 @@
-from app.models import TransactionReimbursement, User
-from tests.factories import make_account, make_transaction
+from app.models import TransactionAllocation, TransactionReimbursement, User
+from tests.factories import make_account, make_category, make_transaction
 
 
 def _pair(db, user, expense=100.0, income=33.0):
@@ -135,3 +135,50 @@ def test_search_candidates_by_integer_amount_from_expense(client, db, seed_user)
         response = client.get(url, params={"search": search})
         assert response.status_code == 200
         assert [c["id"] for c in response.json()] == [income.id]
+
+
+
+def test_search_candidates_by_primary_and_split_category(client, db, seed_user):
+    from datetime import date
+
+    food = make_category(db, seed_user, name="Продукты")
+    household = make_category(db, seed_user, name="Дом")
+    account = make_account(db, seed_user)
+    refund = make_transaction(db, seed_user, account, type="income", description="Refund")
+    primary = make_transaction(
+        db, seed_user, account, category=food, description="Shop A", tx_date=date(2026, 1, 1),
+    )
+    split = make_transaction(
+        db, seed_user, account, category=household, description="Shop B", tx_date=date(2026, 1, 2),
+    )
+    db.add(TransactionAllocation(transaction_id=split.id, category_id=food.id, amount=10))
+    db.commit()
+    # Closer candidates that do not match must not consume the result limit.
+    make_transaction(db, seed_user, account, category=household, description="Shop C")
+    pending = make_transaction(db, seed_user, account, category=food)
+    pending.is_pending = True
+    db.commit()
+
+    url = f"/api/transactions/{refund.id}/reimbursement-candidates"
+    response = client.get(url, params={"search": "продУК", "limit": 2})
+    assert response.status_code == 200
+    assert [(c["id"], c["category_names"]) for c in response.json()] == [
+        (split.id, ["Дом", "Продукты"]),
+        (primary.id, ["Продукты"]),
+    ]
+    assert client.get(url, params={"search": "неизвестная категория"}).json() == []
+
+
+def test_search_income_candidates_by_category(client, db, seed_user):
+    expense, income = _pair(db, seed_user)
+    category = make_category(db, seed_user, name="Remboursement", type="income")
+    income.category_id = category.id
+    db.commit()
+    response = client.get(
+        f"/api/transactions/{expense.id}/reimbursement-candidates",
+        params={"search": "REMBOURSE"},
+    )
+    assert response.status_code == 200
+    assert [(c["id"], c["category_names"]) for c in response.json()] == [
+        (income.id, ["Remboursement"])
+    ]

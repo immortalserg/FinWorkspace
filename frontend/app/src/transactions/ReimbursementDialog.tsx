@@ -185,6 +185,11 @@ export function ReimbursementDialog({ open, onOpenChange, transaction }: Reimbur
                       <span className="truncate text-xs text-muted-foreground">
                         {[formatDate(c.date), c.account_name].filter(Boolean).join(' · ')}
                       </span>
+                      {Boolean(c.category_names?.length) && (
+                        <span className="text-xs text-muted-foreground">
+                          {c.category_names?.join(' · ')}
+                        </span>
+                      )}
                     </span>
                     <span className="flex shrink-0 flex-col text-end text-xs">
                       <Amount value={c.amount} signed={false} />

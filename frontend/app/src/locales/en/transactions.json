@@ -256,7 +256,7 @@
       "linked": "Paid back",
       "remaining": "Left to link"
     },
-    "searchPlaceholder": "Search by description or amount",
+    "searchPlaceholder": "Search by description, amount or category",
     "candidatesLoading": "Looking for transactions…",
     "noCandidates": "No transactions available to link.",
     "fullyLinked": "This transaction is fully linked.",
