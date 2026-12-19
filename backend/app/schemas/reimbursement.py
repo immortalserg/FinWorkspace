@@ -29,3 +29,4 @@ class ReimbursementCandidate(BaseModel):
     amount: float
     remaining: float
     account_name: Optional[str] = None
+    category_names: list[str] = Field(default_factory=list)

@@ -761,6 +761,11 @@ def get_reimbursement_candidates(
             "amount": candidate.amount,
             "remaining": ReimbursementService.remaining(candidate),
             "account_name": candidate.account.name if candidate.account else None,
+            "category_names": list(dict.fromkeys(
+                category.name
+                for category in [candidate.category, *(item.category for item in candidate.allocations)]
+                if category and category.user_id in (None, current_user.id)
+            )),
         }
         for candidate in candidates
     ]

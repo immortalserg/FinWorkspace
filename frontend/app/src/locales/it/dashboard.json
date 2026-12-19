@@ -50,6 +50,16 @@
     "hintSummary_other": "{{amount}} in {{count}} categorie",
     "mostOn": " · maggiormente per {{category}}"
   },
+  "income": {
+    "title": "Entrate per categoria",
+    "mostOn": " · soprattutto da {{category}}",
+    "noData": "Nessuna entrata per questo periodo."
+  },
+  "categoryChart": {
+    "currency": "Valuta del grafico",
+    "loadError": "Impossibile caricare i dati per categoria.",
+    "missingRates": "Per convertire gli importi sono necessari i tassi di cambio."
+  },
   "spendingChart": {
     "noData": "Nessun dato di spesa per questo periodo."
   },

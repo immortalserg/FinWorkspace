@@ -86,3 +86,40 @@ def test_system_category_label_is_available_in_currency_report(client, db, seed_
     assert response.status_code == 200
     assert response.json()["categories"][str(system_category.id)] == "System expense"
     assert response.json()["currencies"]["EUR"][str(system_category.id)] == 25.0
+
+
+def test_income_by_currency_counts_splits_and_excludes_reimbursed_amounts(client, db, seed_user):
+    from app.models import TransactionReimbursement, User
+
+    salary = make_category(db, seed_user, name="Salary", type="income")
+    freelance = make_category(db, seed_user, name="Freelance", type="income")
+    eur = make_account(db, seed_user, name="EUR")
+    usd = make_account(db, seed_user, name="USD")
+    usd.currency = "USD"
+    usd.is_active = False  # Historical transactions remain reportable.
+    db.commit()
+    income = make_transaction(db, seed_user, eur, salary, amount=100, type="income")
+    expense = make_transaction(db, seed_user, eur, amount=20, type="expense")
+    db.add(TransactionAllocation(transaction_id=income.id, category_id=freelance.id, amount=40))
+    db.add(TransactionReimbursement(user_id=seed_user.id, expense_id=expense.id, income_id=income.id, amount=20))
+    make_transaction(db, seed_user, usd, freelance, amount=75, type="income")
+    make_transaction(db, seed_user, eur, salary, amount=999, type="income", tx_date=date.today() - timedelta(days=60))
+    other = User(email="other-income@example.com", hashed_password="x", is_active=True)
+    db.add(other)
+    db.commit()
+    foreign_account = make_account(db, other)
+    foreign_category = make_category(db, other, name="Foreign", type="income")
+    make_transaction(db, other, foreign_account, foreign_category, amount=999, type="income")
+
+    url = "/api/reports/income-by-currency"
+    response = client.get(url)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["currencies"] == {
+        "EUR": {str(salary.id): 48.0, str(freelance.id): 32.0},
+        "USD": {str(freelance.id): 75.0},
+    }
+    assert str(foreign_category.id) not in body["categories"]
+    assert client.get(url, params={"account_ids": eur.id}).json()["currencies"] == {
+        "EUR": {str(salary.id): 48.0, str(freelance.id): 32.0}
+    }

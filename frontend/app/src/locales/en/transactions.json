@@ -1,5 +1,6 @@
 {
   "page": {
+    "rowsPerPage": "Rows per page",
     "title": "Transactions",
     "description": "Every euro in, out, and moved between your accounts.",
     "actions": {
@@ -256,7 +257,7 @@
       "linked": "Paid back",
       "remaining": "Left to link"
     },
-    "searchPlaceholder": "Search by description",
+    "searchPlaceholder": "Search by description, amount or category",
     "candidatesLoading": "Looking for transactions…",
     "noCandidates": "No transactions available to link.",
     "fullyLinked": "This transaction is fully linked.",

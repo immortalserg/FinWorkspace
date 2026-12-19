@@ -20,12 +20,16 @@ interface DataTablePaginationProps<TData> {
   table: Table<TData>
   total?: number
   serverSide?: boolean
+  pageSizeOptions?: readonly number[]
+  rowsLabel?: string
 }
 
 export function DataTablePagination<TData>({
   table,
   total,
   serverSide = false,
+  pageSizeOptions = [10, 20, 30, 50],
+  rowsLabel = 'Rows',
 }: DataTablePaginationProps<TData>) {
   const pageIndex = table.getState().pagination.pageIndex
   const pageSize = table.getState().pagination.pageSize
@@ -41,21 +45,21 @@ export function DataTablePagination<TData>({
           ? 'No results'
           : `Showing ${pageIndex * pageSize + 1}–${Math.min((pageIndex + 1) * pageSize, rowCount)} of ${rowCount}`}
       </p>
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4">
         <div className="flex items-center gap-2">
-          <span className="text-sm text-muted-foreground whitespace-nowrap">Rows</span>
+          <span className="text-sm text-muted-foreground whitespace-nowrap">{rowsLabel}</span>
           <Select
             value={String(pageSize)}
             onValueChange={(value) => {
               table.setPageSize(Number(value))
             }}
           >
-            <SelectTrigger className="h-8 w-18">
+            <SelectTrigger className="h-8 w-18" aria-label={rowsLabel}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectGroup>
-                {[10, 20, 30, 50].map((size) => (
+                {pageSizeOptions.map((size) => (
                   <SelectItem key={size} value={String(size)}>
                     {size}
                   </SelectItem>

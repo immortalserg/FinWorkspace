@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
@@ -40,6 +41,8 @@ import { Amount, flowOfType, flowRail } from '../ui/money'
 import { useConfirm } from '../ui/useConfirm'
 import { useAccounts } from '../accounts/useAccounts'
 import { useCategories } from '../categories/useCategories'
+import { useAuth } from '../auth/useAuth'
+import { defaultTransactionPageSize, getTransactionPreferences, transactionPageSizes, transactionPreferencesKey } from './transactionPreferencesApi'
 import { useTransactions, useDeleteTransaction } from './useTransactions'
 import { createColumns } from './columns'
 import { TransactionMenuItems, type TransactionRowHandlers } from './TransactionMenuItems'
@@ -78,6 +81,13 @@ function buildDatePresets(
 
 export function TransactionsPage() {
   const { t, i18n } = useTranslation('transactions')
+  const { user } = useAuth()
+  const preferences = useQuery({
+    queryKey: transactionPreferencesKey(user?.id),
+    queryFn: getTransactionPreferences,
+    retry: false,
+  })
+  const defaultPageSize = preferences.data?.page_size ?? defaultTransactionPageSize
   const [searchParams] = useSearchParams()
   const accountFromUrl = searchParams.get('account_id')
   const datePresets = useMemo(() => buildDatePresets(t), [t])
@@ -85,7 +95,6 @@ export function TransactionsPage() {
   const [filters, setFilters] = useState<TransactionFilters>(() => ({
     ...currentMonthRange(),
     page: 1,
-    per_page: 20,
     search: '',
     account_id: accountFromUrl ? Number(accountFromUrl) : undefined,
     category_id: undefined,
@@ -110,7 +119,14 @@ export function TransactionsPage() {
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null)
   const [linkedDeleteTarget, setLinkedDeleteTarget] = useState<Transaction | null>(null)
 
-  const { data: transactionData, isLoading } = useTransactions(filters)
+  // The saved preference is the default until the user picks a size for this
+  // visit. Wait for it before loading transactions, so we don't fetch 20 first.
+  const pageSize = filters.per_page ?? defaultPageSize
+  const { data: transactionData, isLoading: transactionsLoading } = useTransactions(
+    { ...filters, per_page: pageSize },
+    { enabled: !preferences.isPending },
+  )
+  const isLoading = preferences.isPending || transactionsLoading
   const { data: accounts = [] } = useAccounts()
   const { data: categories = [] } = useCategories()
   const deleteTransaction = useDeleteTransaction()
@@ -210,7 +226,7 @@ export function TransactionsPage() {
   )
 
   const pageCount = transactionData
-    ? Math.max(1, Math.ceil(transactionData.total / filters.per_page!))
+    ? Math.max(1, Math.ceil(transactionData.total / pageSize))
     : 1
 
   const table = useReactTable({
@@ -224,18 +240,18 @@ export function TransactionsPage() {
       sorting,
       pagination: {
         pageIndex: (filters.page ?? 1) - 1,
-        pageSize: filters.per_page ?? 20,
+        pageSize,
       },
     },
     onSortingChange: setSorting,
     onPaginationChange: (updater) => {
       const newPagination =
         typeof updater === 'function'
-          ? updater({ pageIndex: (filters.page ?? 1) - 1, pageSize: filters.per_page ?? 20 })
+          ? updater({ pageIndex: (filters.page ?? 1) - 1, pageSize })
           : updater
       setFilters((prev) => ({
         ...prev,
-        page: newPagination.pageIndex + 1,
+        page: newPagination.pageSize !== pageSize ? 1 : newPagination.pageIndex + 1,
         per_page: newPagination.pageSize,
       }))
     },
@@ -252,7 +268,7 @@ export function TransactionsPage() {
     setFilters({
       ...currentMonthRange(),
       page: 1,
-      per_page: 20,
+      per_page: filters.per_page,
       search: '',
       account_id: undefined,
       category_id: undefined,
@@ -412,7 +428,7 @@ export function TransactionsPage() {
               </div>
             }
           />
-          <DataTablePagination table={table} total={transactionData?.total} serverSide />
+          <DataTablePagination table={table} total={transactionData?.total} serverSide pageSizeOptions={transactionPageSizes} rowsLabel={t('page.rowsPerPage')} />
         </>
       )}
 

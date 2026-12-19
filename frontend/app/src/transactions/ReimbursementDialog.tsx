@@ -185,9 +185,19 @@ export function ReimbursementDialog({ open, onOpenChange, transaction }: Reimbur
                       <span className="truncate text-xs text-muted-foreground">
                         {[formatDate(c.date), c.account_name].filter(Boolean).join(' · ')}
                       </span>
+                      {Boolean(c.category_names?.length) && (
+                        <span className="text-xs text-muted-foreground">
+                          {c.category_names?.join(' · ')}
+                        </span>
+                      )}
                     </span>
-                    <span className="shrink-0 text-xs text-muted-foreground">
-                      {t('reimbursement.candidateRemaining', { amount: formatCurrency(c.remaining) })}
+                    <span className="flex shrink-0 flex-col text-end text-xs">
+                      <Amount value={c.amount} signed={false} />
+                      {Math.round(c.amount * 100) !== Math.round(c.remaining * 100) && (
+                        <span className="text-muted-foreground">
+                          {t('reimbursement.candidateRemaining', { amount: formatCurrency(c.remaining) })}
+                        </span>
+                      )}
                     </span>
                   </button>
                 ))}

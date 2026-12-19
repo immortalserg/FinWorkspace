@@ -6,6 +6,7 @@ import {
   ArrowUpRight01Icon,
   Exchange01Icon,
   MoreVerticalIcon,
+  Tag01Icon,
 } from '@hugeicons/core-free-icons'
 import {
   DropdownMenu,
@@ -136,13 +137,18 @@ export function createColumns(
     {
       accessorKey: 'category_name',
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title={t('columns.category')} />
+        <DataTableColumnHeader column={column} title={t('columns.category')} compactIcon={Tag01Icon} className="max-sm:justify-center" />
       ),
       cell: ({ row }) => {
         const { category_name, category_color, category_id, type } = row.original
         const allocations = row.original.allocations ?? []
         if (type === 'transfer') {
-          return <span className="text-xs text-muted-foreground">{t('columns.betweenAccounts')}</span>
+          return (
+            <span className="flex items-center text-xs text-muted-foreground max-sm:justify-center" title={t('columns.betweenAccounts')}>
+              <HugeiconsIcon icon={Exchange01Icon} strokeWidth={2} className="size-4 sm:hidden" aria-hidden="true" />
+              <span className="sr-only sm:not-sr-only">{t('columns.betweenAccounts')}</span>
+            </span>
+          )
         }
         const categoryEntries = [
           { id: category_id, name: category_name, color: category_color },
@@ -153,7 +159,7 @@ export function createColumns(
           })) : []),
         ]
         return (
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5 max-sm:justify-center">
             {categoryEntries.map((entry, index) => (
               <span key={entry.id ?? `primary-${index}`} title={entry.name ?? undefined} className="inline-flex items-center">
                 <CategoryIcon
@@ -170,7 +176,10 @@ export function createColumns(
           </div>
         )
       },
-      meta: { cellClassName: 'max-w-[5rem] sm:min-w-[6rem] sm:max-w-[18rem]', headerClassName: '' },
+      meta: {
+        cellClassName: 'max-w-[5rem] max-sm:w-10 max-sm:px-1 sm:min-w-[6rem] sm:max-w-[18rem]',
+        headerClassName: 'max-sm:w-10 max-sm:px-1',
+      },
     },
     {
       id: 'imported',

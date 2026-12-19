@@ -105,6 +105,8 @@
     }
   },
   "userSettings": {
+    "transactionsPageSize": "Προεπιλεγμένες συναλλαγές ανά σελίδα",
+    "dashboardBlocks": "Ενότητες πίνακα ελέγχου",
     "title": "Ρυθμίσεις χρήστη",
     "interface": "Διεπαφή",
     "loadError": "Αδυναμία φόρτωσης προτιμήσεων",

@@ -10,9 +10,11 @@ interface SpendingChartProps {
   /** Category name → its own colour, so bars match the chips used elsewhere. */
   colorByLabel?: Record<string, string>
   height?: number
+  currency?: string
+  kind?: 'spending' | 'income'
 }
 
-export function SpendingChart({ report, colorByLabel, height = 340 }: SpendingChartProps) {
+export function SpendingChart({ report, colorByLabel, height = 340, currency = 'EUR', kind = 'spending' }: SpendingChartProps) {
   const { t } = useTranslation('dashboard')
   const theme = useChartTheme()
 
@@ -38,7 +40,7 @@ export function SpendingChart({ report, colorByLabel, height = 340 }: SpendingCh
         formatter: (params: Array<{ name: string; value: number }>) => {
           const item = params[0]
           if (!item) return ''
-          return `${item.name}<br/>${formatCurrency(item.value)}`
+          return `${item.name}<br/>${formatCurrency(item.value, currency)}`
         },
       },
       grid: {
@@ -106,9 +108,9 @@ export function SpendingChart({ report, colorByLabel, height = 340 }: SpendingCh
               if (pairs.length > 8) {
                 return params.value >= 1000
                   ? `${(params.value / 1000).toFixed(params.value >= 10000 ? 0 : 1)}k`
-                  : formatCurrency(params.value)
+                  : formatCurrency(params.value, currency)
               }
-              return formatCurrency(params.value)
+              return formatCurrency(params.value, currency)
             },
           },
           // Bars packed tightly (many categories) can produce labels wider
@@ -118,10 +120,10 @@ export function SpendingChart({ report, colorByLabel, height = 340 }: SpendingCh
         },
       ],
     }
-  }, [report, colorByLabel, theme])
+  }, [report, colorByLabel, theme, currency])
 
   if (!option) {
-    return <p className="text-muted-foreground text-sm">{t('spendingChart.noData')}</p>
+    return <p className="text-muted-foreground text-sm">{t(kind === 'income' ? 'income.noData' : 'spendingChart.noData')}</p>
   }
 
   return (

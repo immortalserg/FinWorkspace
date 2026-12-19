@@ -1,5 +1,6 @@
 {
   "page": {
+    "rowsPerPage": "Zeile pro Säit",
     "title": "Transaktiounen",
     "description": "All Euro, deen erakënnt, erausgeet oder tëscht dengen Konten transferéiert gëtt.",
     "actions": {
@@ -219,6 +220,7 @@
     "pendingHint": "Vun denger Bank nach net definitiv gebucht. De Betrag kann nach änneren oder verschwannen."
   },
   "reimbursement": {
+    "searchPlaceholder": "No Beschreiwung, Betrag oder Kategorie sichen",
     "header": {
       "total": "Betrag"
     },

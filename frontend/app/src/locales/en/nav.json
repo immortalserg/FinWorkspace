@@ -105,6 +105,8 @@
     }
   },
   "userSettings": {
+    "transactionsPageSize": "Default transactions per page",
+    "dashboardBlocks": "Dashboard blocks",
     "title": "User settings",
     "interface": "Interface",
     "loadError": "Could not load preferences",

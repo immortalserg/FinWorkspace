@@ -97,6 +97,8 @@
     }
   },
   "userSettings": {
+    "transactionsPageSize": "Standardunzuel vun Transaktioune pro Säit",
+    "dashboardBlocks": "Dashboard-Beräicher",
     "title": "Benotzerastellungen",
     "interface": "Interface",
     "loadError": "Astellunge konnten net geluede ginn",

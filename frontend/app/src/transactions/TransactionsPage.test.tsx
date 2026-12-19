@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
@@ -8,6 +8,9 @@ import * as accountsApi from '../accounts/accountsApi'
 import * as categoriesApi from '../categories/categoriesApi'
 import * as transactionsApi from './transactionsApi'
 import { TransactionsPage } from './TransactionsPage'
+import * as preferencesApi from './transactionPreferencesApi'
+
+vi.mock('../auth/useAuth', () => ({ useAuth: () => ({ user: { id: 1 } }) }))
 
 function renderPage() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -46,6 +49,9 @@ const sampleTransaction: transactionsApi.Transaction = {
 }
 
 describe('TransactionsPage', () => {
+  beforeEach(() => {
+    vi.spyOn(preferencesApi, 'getTransactionPreferences').mockResolvedValue({ page_size: 20 })
+  })
   afterEach(() => vi.restoreAllMocks())
 
   it('lists transactions with description and account name', async () => {
@@ -95,6 +101,43 @@ describe('TransactionsPage', () => {
     const table = within(screen.getByRole('table'))
     expect(table.getByText('Checking')).toBeInTheDocument()
     expect(table.getByText(`−${formatCurrency(42.5)}`)).toBeInTheDocument()
+  })
+
+  it('uses a compact category header on mobile without losing its label or sorting', async () => {
+    vi.spyOn(accountsApi, 'listAccounts').mockResolvedValue([])
+    vi.spyOn(categoriesApi, 'listCategories').mockResolvedValue([])
+    vi.spyOn(transactionsApi, 'listTransactions').mockResolvedValue({
+      items: [
+        sampleTransaction,
+        { ...sampleTransaction, id: 2, description: 'Bus ride', category_name: 'Transport' },
+        { ...sampleTransaction, id: 3, description: 'Transfer', type: 'transfer', category_name: null },
+      ],
+      total: 3,
+      page: 1,
+      per_page: 20,
+    })
+    renderPage()
+
+    await screen.findByText('Groceries run')
+    const table = within(screen.getByRole('table'))
+    const header = table.getByRole('columnheader', { name: 'Category' })
+    const button = within(header).getByRole('button', { name: 'Category' })
+    expect(header).toHaveClass('max-sm:w-10')
+    expect(button).toHaveClass('max-sm:w-8')
+    expect(within(button).getByText('Category')).toHaveClass('sr-only', 'sm:not-sr-only')
+    expect(Array.from(button.querySelectorAll('svg')).some(icon => icon.classList.contains('sm:hidden'))).toBe(true)
+    expect(button).toHaveAttribute('title', 'Category')
+    const transfer = table.getByTitle('Between accounts')
+    expect(within(transfer).getByText('Between accounts')).toHaveClass('sr-only', 'sm:not-sr-only')
+
+    fireEvent.click(button)
+    const descriptions = table.getAllByRole('row').map(row => row.textContent ?? '')
+    expect(descriptions.findIndex(row => row.includes('Groceries run')))
+      .toBeLessThan(descriptions.findIndex(row => row.includes('Bus ride')))
+    fireEvent.click(button)
+    const reversed = table.getAllByRole('row').map(row => row.textContent ?? '')
+    expect(reversed.findIndex(row => row.includes('Bus ride')))
+      .toBeLessThan(reversed.findIndex(row => row.includes('Groceries run')))
   })
 
   it('summarises what is on the current page', async () => {
@@ -148,6 +191,29 @@ describe('TransactionsPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Link a repayment' }))
 
     expect(await screen.findByRole('heading', { name: 'Link repayments' })).toBeInTheDocument()
+  })
+
+  it('opens with the saved page size, offers 100 rows, and uses the saved default on a new visit', async () => {
+    vi.mocked(preferencesApi.getTransactionPreferences).mockResolvedValue({ page_size: 50 })
+    vi.spyOn(accountsApi, 'listAccounts').mockResolvedValue([])
+    vi.spyOn(categoriesApi, 'listCategories').mockResolvedValue([])
+    const list = vi.spyOn(transactionsApi, 'listTransactions').mockImplementation(async filters => ({
+      items: [sampleTransaction], total: 250, page: filters?.page ?? 1, per_page: filters?.per_page ?? 20,
+    }))
+    const page = renderPage()
+    const user = userEvent.setup()
+    const picker = await screen.findByRole('combobox', { name: 'Rows per page' })
+    expect(picker).toHaveTextContent('50')
+    expect(list.mock.calls[0][0]).toMatchObject({ per_page: 50, page: 1 })
+    await user.click(screen.getByRole('button', { name: 'Next page' }))
+    await waitFor(() => expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ per_page: 50, page: 2 })))
+    await user.click(await screen.findByRole('combobox', { name: 'Rows per page' }))
+    await user.click(await screen.findByRole('option', { name: '100' }))
+    await waitFor(() => expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ per_page: 100, page: 1 })))
+    expect(await screen.findByRole('combobox', { name: 'Rows per page' })).toHaveTextContent('100')
+    page.unmount()
+    renderPage()
+    expect(await screen.findByRole('combobox', { name: 'Rows per page' })).toHaveTextContent('50')
   })
 
   it('opens the add-transaction dialog', async () => {

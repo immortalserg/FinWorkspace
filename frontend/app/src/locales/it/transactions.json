@@ -1,5 +1,6 @@
 {
   "page": {
+    "rowsPerPage": "Righe per pagina",
     "title": "Transazioni",
     "description": "Every euro in, out, e moved between tuo conti.",
     "actions": {
@@ -256,7 +257,7 @@
       "linked": "Paid back",
       "remaining": "Restante a link"
     },
-    "searchPlaceholder": "Cerca da descrizione",
+    "searchPlaceholder": "Cerca per descrizione, importo o categoria",
     "candidatesLoading": "Looking per transazioni…",
     "noCandidates": "Nessun transazioni disponibile a link.",
     "fullyLinked": "Questo transazione è fully linked.",

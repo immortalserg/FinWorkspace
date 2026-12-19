@@ -76,6 +76,7 @@ export interface ReimbursementCandidate {
   amount: number
   remaining: number
   account_name?: string | null
+  category_names?: string[]
 }
 
 export interface TransactionList {

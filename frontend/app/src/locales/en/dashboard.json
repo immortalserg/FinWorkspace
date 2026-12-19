@@ -50,6 +50,16 @@
     "hintSummary_other": "{{amount}} across {{count}} categories",
     "mostOn": " · most on {{category}}"
   },
+  "income": {
+    "title": "Income by category",
+    "mostOn": " · most from {{category}}",
+    "noData": "No income data for this period."
+  },
+  "categoryChart": {
+    "currency": "Chart currency",
+    "loadError": "Could not load category data.",
+    "missingRates": "Exchange rates are required to convert category amounts."
+  },
   "spendingChart": {
     "noData": "No spending data for this period."
   },
