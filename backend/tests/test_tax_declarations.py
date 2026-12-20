@@ -95,3 +95,70 @@ def test_migration_preserves_existing_users():
             migration.downgrade()
         assert not inspect(connection).has_table("tax_declarations")
         assert connection.execute(text("SELECT email FROM users")).scalar_one() == "existing@example.com"
+
+
+def test_household_profile_is_year_specific_and_private(client, db, seed_user):
+    first = client.post(URL, json=DRAFT).json()
+    second = client.post(URL, json={**DRAFT, "title": "Another draft"}).json()
+    path = f"{URL}/{first['id']}/household"
+    initial = client.get(path)
+    assert initial.status_code == 200 and initial.headers["cache-control"] == "no-store"
+    assert initial.json()["partner"] is None
+    assert initial.json()["children"] == []
+    profile = {
+        "taxpayer": {"first_name": "Test", "last_name": "Person", "date_of_birth": "1980-01-01",
+                     "residence_country": "LU"},
+        "civil_status": "married",
+        "partner": {"first_name": "Partner"},
+        "children": [{"first_name": "Child", "date_of_birth": "2015-03-04"}],
+    }
+    saved = client.put(path, json=profile)
+    assert saved.status_code == 200
+    assert saved.headers["cache-control"] == "no-store"
+    assert client.get(path).json() == saved.json()
+    assert client.get(f"{URL}/{second['id']}/household").json()["partner"] is None
+    # Lists contain no household details.
+    assert "household_profile" not in client.get(URL).json()[0]
+    other = User(email="tax-household-other@example.com", hashed_password="x", is_active=True)
+    db.add(other)
+    db.commit()
+    main.app.dependency_overrides[get_current_user_authenticated] = lambda: other
+    assert client.get(path).status_code == 404
+    assert client.put(path, json=profile).status_code == 404
+    main.app.dependency_overrides[get_current_user_authenticated] = lambda: seed_user
+    assert client.get(path).json() == saved.json()
+    assert client.put(path, json={**profile, "children": [], "partner": None}).json()["children"] == []
+
+
+def test_household_rejects_bad_data_without_echoing_input(client):
+    draft = client.post(URL, json=DRAFT).json()
+    path = f"{URL}/{draft['id']}/household"
+    for payload in (
+        {"civil_status": "invalid"},
+        {"taxpayer": {"date_of_birth": "2026-01-01"}},
+        {"taxpayer": {"residence_country": "PrivateSecret"}},
+        {"taxpayer": {"unknownPrivateSecret": "PrivateSecret"}},
+        {"children": [{}] * 31},
+        {"user_id": 999},
+    ):
+        res = client.put(path, json=payload)
+        assert res.status_code == 422
+        assert "PrivateSecret" not in res.text
+    assert client.get(path).json()["children"] == []
+
+
+def test_household_migration_preserves_existing_draft():
+    versions = Path(__file__).resolve().parent.parent / "alembic/versions"
+    spec = importlib.util.spec_from_file_location("tax_household_migration", versions / "037_tax_household_profile.py")
+    migration = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(migration)
+    engine = create_engine("sqlite://")
+    with engine.begin() as connection:
+        connection.execute(text("CREATE TABLE tax_declarations (id INTEGER PRIMARY KEY, title TEXT NOT NULL)"))
+        connection.execute(text("INSERT INTO tax_declarations VALUES (1, 'Existing draft')"))
+        with Operations.context(MigrationContext.configure(connection)):
+            migration.upgrade()
+        assert tuple(connection.execute(text("SELECT title, household_profile FROM tax_declarations")).one()) == ("Existing draft", None)
+        with Operations.context(MigrationContext.configure(connection)):
+            migration.downgrade()
+        assert connection.execute(text("SELECT title FROM tax_declarations")).scalar_one() == "Existing draft"

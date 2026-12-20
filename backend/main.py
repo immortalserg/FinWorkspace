@@ -179,8 +179,14 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
     # Pydantic may put exception objects in error ctx (e.g. ValueError from a
     # custom validator); those are not JSON-serializable, so stringify them.
     errors = []
+    tax_request = request.url.path.startswith("/api/tax-declarations")
     for err in exc.errors():
         item = dict(err)
+        if tax_request:
+            item.pop("input", None)
+            item.pop("ctx", None)
+            # Unrecognized input keys can themselves contain personal data.
+            item["loc"] = ["body"]
         ctx = item.get("ctx")
         if isinstance(ctx, dict) and "error" in ctx:
             item["ctx"] = {**ctx, "error": str(ctx["error"])}

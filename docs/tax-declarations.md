@@ -13,9 +13,14 @@ Authenticated endpoints under `/api/tax-declarations`:
 - `GET /api/tax-declarations` — list the current user's drafts.
 - `POST /api/tax-declarations` — create a draft with `country`, `tax_year`, `form_code`, and `title`.
 - `GET /{id}`, `PATCH /{id}` (title only), `DELETE /{id}` — owner-scoped draft operations.
+- `GET /{id}/household`, `PUT /{id}/household` — read/replace a separate household snapshot (taxpayer, spouse/partner, children, civil status, dates of birth, residence). Unknown values remain null; dates after the tax year are rejected.
 
 The initial migration 036 adds the draft metadata table. The user cannot supply another user's ID, a custom pack version, or a filed status. Unknown jurisdictions, years and forms are rejected, not substituted.
 
-**Not ready for filing:** no taxpayer inputs, calculations, XML/PDF generation, government API access, or tax UI are implemented yet. Do not enter real tax data into the draft title. No tax data is transmitted externally.
+Migration 037 adds the nullable household snapshot; existing drafts are unchanged. The UI is under **Tax declarations** in the sidebar and the mobile More menu. Open a draft to edit its household; changes require an explicit save. The profile belongs to that draft and year, not to the current account profile, and is omitted from draft lists. The country field uses a two-letter code; this is not yet a residency or eligibility check.
+
+Tax household responses have `Cache-Control: no-store`, tax validation logs omit submitted values, and database SQL parameter logging is disabled. Information is stored in the application's own database; protect the database and backups as sensitive. Do not enter real tax data into the draft title.
+
+**Not ready for filing:** calculations, full tax form fields (including taxpayer IDs), eligibility checks, XML/PDF generation and government API access are not implemented yet. No tax data is transmitted externally.
 
 Official resources: [ACD XML and form schemas](https://impotsdirects.public.lu/fr/echanges_electroniques/decl_pph.html), [Guichet Form 100](https://guichet.public.lu/en/citoyens/fiscalite/declaration-impot-decompte/activite-professionnelle/declaration-revenus/declaration-impot-electronique.html), [ACD tax rates](https://impotsdirects.public.lu/fr/baremes.html).

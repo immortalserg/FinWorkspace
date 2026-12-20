@@ -24,6 +24,7 @@ import adminEn from '../locales/en/admin.json'
 import bankSyncEn from '../locales/en/bankSync.json'
 import rulesEn from '../locales/en/rules.json'
 import trackersEn from '../locales/en/trackers.json'
+import taxEn from '../locales/en/tax.json'
 import validationEn from '../locales/en/validation.json'
 
 
@@ -54,6 +55,7 @@ export const resources = {
     rules: rulesEn,
     trackers: trackersEn,
     validation: validationEn,
+    tax: taxEn,
   },
 } as const
 

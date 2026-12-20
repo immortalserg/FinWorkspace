@@ -17,6 +17,8 @@ const DebtsPage = lazy(() => import('./debts/DebtsPage').then((module) => ({ def
 const GoalsPage = lazy(() => import('./goals/GoalsPage').then((module) => ({ default: module.GoalsPage })))
 const TrackersPage = lazy(() => import('./trackers/TrackersPage').then((module) => ({ default: module.TrackersPage })))
 const RecurringPage = lazy(() => import('./recurring/RecurringPage').then((module) => ({ default: module.RecurringPage })))
+const TaxDeclarationsPage = lazy(() => import('./tax-declarations/TaxDeclarationsPage').then(module => ({ default: module.TaxDeclarationsPage })))
+const TaxDeclarationDetailPage = lazy(() => import('./tax-declarations/TaxDeclarationsPage').then(module => ({ default: module.TaxDeclarationDetailPage })))
 const ReportsPage = lazy(() => import('./reports/ReportsPage').then((module) => ({ default: module.ReportsPage })))
 const ImportWizardPage = lazy(() => import('./import/ImportWizardPage').then((module) => ({ default: module.ImportWizardPage })))
 const DocumentsPage = lazy(() => import('./documents/DocumentsPage').then((module) => ({ default: module.DocumentsPage })))
@@ -83,6 +85,8 @@ function App() {
           <Route path="/goals" element={<GoalsPage />} />
           <Route path="/recurring" element={<RecurringPage />} />
           <Route path="/trackers" element={<TrackersPage />} />
+          <Route path="/tax-declarations" element={<TaxDeclarationsPage />} />
+          <Route path="/tax-declarations/:id" element={<TaxDeclarationDetailPage />} />
           <Route path="/reports" element={<ReportsPage />} />
           <Route path="/import" element={<ImportWizardPage />} />
           <Route path="/documents" element={<DocumentsPage />} />
