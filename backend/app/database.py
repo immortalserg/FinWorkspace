@@ -38,6 +38,8 @@ engine = create_engine(
     settings.DATABASE_URL,
     connect_args=_sqlite_connect_args(settings.DATABASE_URL),
     echo=settings.DEBUG,
+    # SQL parameters can include personal and financial data (also in errors).
+    hide_parameters=True,
     **_pool_kwargs(settings.DATABASE_URL),
 )
 

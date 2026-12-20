@@ -32,6 +32,7 @@ from app.models.notification import (
 from app.models.recurring_expense import RecurringExpense, RecurringExpensePayment
 from app.models.saved_report import SavedReport
 from app.models.scenario import Scenario, ScenarioValuation
+from app.models.tax_declaration import TaxDeclaration
 from app.models.tracker import Tracker, TrackerTransaction
 from app.models.transaction import Transaction
 from app.models.transaction_document import TransactionDocument
@@ -76,6 +77,7 @@ __all__ = [
     "SavedReport",
     "Scenario",
     "ScenarioValuation",
+    "TaxDeclaration",
     "Tracker",
     "TrackerTransaction",
     "Transaction",

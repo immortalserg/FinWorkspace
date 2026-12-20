@@ -249,6 +249,7 @@ export const NAV_GROUPS: NavGroup[] = [
     groupKey: 'groups.insights',
     items: [
       { labelKey: 'items.reports', to: '/reports', icon: Analytics01Icon },
+      { labelKey: 'items.taxDeclarations', to: '/tax-declarations', icon: File01Icon },
       { labelKey: 'items.advice', to: '/advisor', icon: Idea01Icon },
       { labelKey: 'items.documents', to: '/documents', icon: File01Icon },
     ],

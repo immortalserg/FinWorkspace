@@ -66,3 +66,7 @@ class User(Base):
     notification_rules = relationship("NotificationRule", cascade="all, delete-orphan")
     push_subscriptions = relationship("PushSubscription", cascade="all, delete-orphan")
     api_keys = relationship("ApiKey", cascade="all, delete-orphan")
+
+    tax_declarations = relationship(
+        "TaxDeclaration", back_populates="user", cascade="all, delete-orphan"
+    )
