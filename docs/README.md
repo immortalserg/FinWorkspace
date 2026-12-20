@@ -28,6 +28,7 @@ Everything you need to install, run, operate and extend **FinWorkspace**. If you
 | Guide | What's inside |
 |---|---|
 | [Security and privacy](security.md) | The security model and exactly what data leaves your server |
+| [Tax declarations (development)](tax-declarations.md) | Roadmap and draft-only tax module API |
 | [Development](development.md) | Architecture, local setup, tests, conventions |
 | [Releasing](releasing.md) | For maintainers: cutting a release and publishing the image |
 

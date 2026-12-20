@@ -32,6 +32,7 @@ from app.routers import (
     reports,
     rules,
     scenarios,
+    tax_declarations,
     trackers,
     transactions,
 )
@@ -262,6 +263,7 @@ app.include_router(paperless.router, prefix="/api")
 app.include_router(notifications.router, prefix="/api")
 app.include_router(rules.router, prefix="/api")
 app.include_router(trackers.router, prefix="/api")
+app.include_router(tax_declarations.router, prefix="/api")
 app.include_router(ai_chat.router, prefix="/api")
 app.include_router(ai_usage.router, prefix="/api")
 app.include_router(bank_sync.router, prefix="/api")
